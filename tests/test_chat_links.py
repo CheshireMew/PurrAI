@@ -9,9 +9,130 @@ from purrai.archive import capture
 from purrai.chat_model import ChatReply
 from purrai.models import Action, ChatMessage, ChatTurn, Meta, Rule, Violation, now
 from test_chat import configured, due
+from test_chat_explicit_media import channel_post
 
 
 LINK = "https://x.com/crypto_maxray/status/211695578338578180?x=46"
+
+
+@pytest.mark.parametrize("archive_enabled", [False, True])
+@pytest.mark.parametrize("image,hidden", [(False, False), (True, False), (False, True), (True, True)])
+async def test_linked_channel_post_and_member_question_reach_model_when_mentioned(env, archive_enabled, image, hidden):
+    from purrai.group_link_identity import remember_linked_channel
+
+    chat, model = await configured(env, chat_proactive=False, archive_enabled=archive_enabled)
+    source = channel_post(1, image=image)
+    content = "本周活动说明，奖励积分可以用来做什么？" + ("" if hidden else " " + LINK)
+    field = "caption" if image else "text"
+    source[field] = content
+    source["from"] = {"id": 777, "is_bot": True}
+    if hidden:
+        source["caption_entities" if image else "entities"] = [{"type": "text_link", "offset": 0, "length": 2, "url": LINK}]
+    async with chat.db.transaction() as session:
+        await remember_linked_channel(session, -1001, {"id": -1001, "linked_chat_id": -100900})
+        if archive_enabled:
+            await capture(session, source)
+    await chat.observe(source)
+    assert not await chat.run_one() and not model.calls
+    question = message(2, "奖励积分有什么用途？", reply_to_message=source)
+    await chat.observe(question)
+    assert not await chat.run_one() and not model.calls
+    await chat.observe(message(3, "@purrai_bot", reply_to_message=question))
+    assert await chat.run_one()
+    entries = {row["id"]: row for row in model.calls[0][1]["messages"]}
+    assert entries[1]["text"] == content
+    assert entries[1]["speaker_id"] == -100900 and not entries[1]["bot"]
+    assert entries[1].get("image_unavailable", False) is image
+    assert entries[2]["text"] == question["text"] and entries[2]["reply_to"] == 1
+    assert entries[3]["text"] == "@purrai_bot" and entries[3]["reply_to"] == 2
+    async with chat.db.sessions() as session:
+        assert list(await session.scalars(select(ChatTurn.message_id))) == [3]
+
+
+@pytest.mark.parametrize("archived", [False, True])
+async def test_direct_reference_keeps_linked_channel_post_text_and_url(env, archived):
+    from purrai.group_link_identity import remember_linked_channel
+
+    chat, model = await configured(env)
+    source = channel_post(700, image=False)
+    source["text"] = "本次更新的完整说明 " + LINK
+    async with chat.db.transaction() as session:
+        await remember_linked_channel(session, -1001, {"id": -1001, "linked_chat_id": -100900})
+        if archived:
+            await capture(session, source)
+    await chat.observe(message(1, "@purrai_bot 你怎么看？", reply_to_message=source))
+    assert await chat.run_one()
+    entry = model.calls[0][1]["messages"][-1]
+    assert entry["quote"] == source["text"] and entry["reply_to"] == 700
+
+
+@pytest.mark.parametrize("blocked", ["keyword", "deleted"])
+async def test_linked_channel_exception_still_filters_configured_keywords_and_removed_posts(env, blocked):
+    from purrai.group_link_identity import remember_linked_channel
+    from test_chat_context import remove
+
+    chat, model = await configured(env, chat_proactive=False)
+    source = channel_post(1, image=False)
+    source["text"] = "这里包含任意审核词以及说明 " + LINK
+    async with chat.db.transaction() as session:
+        await remember_linked_channel(session, -1001, {"id": -1001, "linked_chat_id": -100900})
+        await capture(session, source)
+        if blocked == "keyword":
+            session.add(Rule(group_id=-1001, kind="keyword", value="任意审核词"))
+    await chat.observe(source)
+    if blocked == "deleted":
+        await remove(chat, 1)
+    await chat.observe(message(2, "@purrai_bot 请聊聊晚饭", reply_to_message=source))
+    assert await chat.run_one()
+    assert source["text"] not in model.payloads[0]
+    assert "quote" not in model.calls[0][1]["messages"][-1] or not model.calls[0][1]["messages"][-1]["quote"]
+
+
+async def test_linked_channel_change_during_generation_cancels_the_unsent_answer(env):
+    from purrai.group_link_identity import remember_linked_channel
+
+    chat, model = await configured(env, chat_proactive=False)
+    source = channel_post(1, image=False)
+    source["text"] = "本群频道的更新说明 " + LINK
+    async with chat.db.transaction() as session:
+        await remember_linked_channel(session, -1001, {"id": -1001, "linked_chat_id": -100900})
+    await chat.observe(source)
+    await chat.observe(message(2, "@purrai_bot 说说这条更新", reply_to_message=source))
+    model.release = asyncio.Event()
+    running = asyncio.create_task(chat.run_one())
+    try:
+        await asyncio.wait_for(model.started.wait(), 3)
+        async with chat.db.transaction() as session:
+            await remember_linked_channel(session, -1001, {"id": -1001, "linked_chat_id": -100901})
+    finally:
+        model.release.set()
+        await running
+    assert not any(method in ("send_message", "send_sticker") for method, _ in chat.tg.calls)
+
+
+@pytest.mark.parametrize("observed", [False, True])
+async def test_hidden_link_in_linked_channel_caption_rechecks_current_domain_rules_without_archive(env, observed):
+    from purrai.group_link_identity import remember_linked_channel
+
+    chat, model = await configured(env, chat_proactive=False, archive_enabled=False)
+    source = channel_post(1, image=True)
+    source["caption"] = "本周更新的完整说明"
+    source["caption_entities"] = [{"type": "text_link", "offset": 0, "length": 2, "url": LINK}]
+    async with chat.db.transaction() as session:
+        await remember_linked_channel(session, -1001, {"id": -1001, "linked_chat_id": -100900})
+    if observed:
+        await chat.observe(source)
+    await chat.observe(message(2, "@purrai_bot 说说这条更新", reply_to_message=source))
+    model.release = asyncio.Event()
+    running = asyncio.create_task(chat.run_one())
+    try:
+        await asyncio.wait_for(model.started.wait(), 3)
+        async with chat.db.transaction() as session:
+            session.add(Rule(group_id=-1001, kind="block_domain", value="x.com"))
+    finally:
+        model.release.set()
+        await running
+    assert not any(method in ("send_message", "send_sticker") for method, _ in chat.tg.calls)
 
 
 @pytest.mark.parametrize("text,extra", [

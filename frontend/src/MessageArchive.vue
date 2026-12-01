@@ -9,6 +9,7 @@ import ArchiveStorageDialog from './components/ArchiveStorageDialog.vue'
 import DateRangeFilter from './components/DateRangeFilter.vue'
 import ArchiveRulePreviewDialog from './components/ArchiveRulePreviewDialog.vue'
 import { route, savedFilters, saveFilters } from './navigation'
+import { operationError } from './presentation'
 
 const props = defineProps<{ groupId: number; refreshKey: number }>()
 const recording = ref<ArchiveRecording>({ state: 'unknown', reason: '' })
@@ -83,7 +84,6 @@ useRefresh(() => load(false), () => props.refreshKey)
   <section class="panel archive-panel" v-loading="busy">
     <div class="panel-title"><el-tag :type="recording.state === 'active' ? 'success' : recording.state === 'capacity_paused' ? 'warning' : 'info'">{{ recordingLabel }}</el-tag><el-button @click="storageOpen = true">容量与整理</el-button></div>
     <el-alert v-if="recording.reason" :title="recording.reason" type="warning" :closable="false"/>
-    <p class="muted">保存机器人收到的群消息、编辑版本和处置结果，关闭记录不会清除已有数据。发送者及媒体信息保存在详情和导出中，图片、视频原文件不会自动下载。</p>
     <form class="filterbar" aria-label="筛选归档消息" @submit.prevent="load(true)">
       <el-input v-model="filters.query" aria-label="归档关键词" placeholder="搜索正文、昵称或历史编辑" clearable/>
       <el-input v-model="filters.sender_id" aria-label="归档发送者 ID" placeholder="用户或频道数字 ID" clearable/>
@@ -104,15 +104,14 @@ useRefresh(() => load(false), () => props.refreshKey)
     <el-button v-if="sampleIds.length" @click="sampleOpen = true">试跑所选 {{ sampleIds.length }} 条归档</el-button>
     <el-table :data="rows" row-key="id" empty-text="暂无匹配的归档消息" @selection-change="sampleIds = $event.map((row: ArchivedMessage) => row.id)">
       <el-table-column type="selection" width="45"/>
-      <el-table-column label="发送时间 / 编号" min-width="175"><template #default="{ row }">{{ time(row.sent_at) }}<div class="cell-sub">{{ row.origin_message_id || row.message_id }}{{ row.origin_group_id ? `（原群 ${row.origin_group_id}）` : '' }}{{ row.source === 'violation_excerpt' ? '（旧摘录，时间为记录时间）' : '' }}</div></template></el-table-column>
-      <el-table-column label="发送者" min-width="170"><template #default="{ row }">{{ row.sender_name || '未知' }}<div class="cell-sub">{{ row.sender_id }} <span v-if="row.username">@{{ row.username }}</span> {{ row.sender_type === 'chat' ? '（频道身份）' : '' }}</div></template></el-table-column>
-      <el-table-column label="内容" min-width="250"><template #default="{ row }"><span class="archive-excerpt">{{ row.text || row.caption || `（${types[row.message_type] || row.message_type}）` }}</span><div class="cell-sub">{{ row.revision_count }} 个版本 <span v-if="!row.original_observed">· 未收到原始版本</span></div></template></el-table-column>
+      <el-table-column label="发送时间" min-width="175"><template #default="{ row }">{{ time(row.sent_at) }}<div v-if="row.source === 'violation_excerpt'" class="cell-sub">历史摘录</div></template></el-table-column>
+      <el-table-column label="发送者" min-width="170"><template #default="{ row }">{{ row.sender_name || '未知' }}<div v-if="row.username || row.sender_type === 'chat'" class="cell-sub"><span v-if="row.username">@{{ row.username }}</span> {{ row.sender_type === 'chat' ? '频道身份' : '' }}</div></template></el-table-column>
+      <el-table-column label="内容" min-width="250"><template #default="{ row }"><span class="archive-excerpt">{{ row.text || row.caption || `（${types[row.message_type] || row.message_type}）` }}</span></template></el-table-column>
       <el-table-column label="命中原因" min-width="180"><template #default="{ row }">{{ row.violation?.reasons.join('；') || '未命中规则' }}</template></el-table-column>
-      <el-table-column label="删除结果" min-width="170"><template #default="{ row }">{{ states[row.deletion_state] }}<div class="cell-sub">{{ row.deletion_error }}</div></template></el-table-column>
+      <el-table-column label="删除结果" min-width="170"><template #default="{ row }">{{ states[row.deletion_state] }}<div class="cell-sub">{{ operationError(row.deletion_error) }}</div></template></el-table-column>
       <el-table-column label="操作" width="95" fixed="right"><template #default="{ row }"><el-button text @click="show(row)">查看详情</el-button></template></el-table-column>
     </el-table>
     <el-pagination v-model:current-page="page" :page-size="20" :total="total" layout="prev, pager, next, total" @current-change="load(false, true)"/>
-    <p class="muted">“未发起删除”仅表示 PurrAI 没有删除任务，不能证明消息仍在群中。其他人删除消息通常没有 Bot 通知；接入前的历史消息无法补抓。导出包含当前查询全部匹配消息及其收到的版本。</p>
   </section>
   <el-drawer v-model="opened" title="归档消息详情" size="min(760px, 96vw)">
     <div v-loading="detailBusy" class="archive-detail">

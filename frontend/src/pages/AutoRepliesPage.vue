@@ -67,7 +67,6 @@ useRefresh(load, () => props.refreshKey)
 <el-alert v-if="error && !open" :title="error" type="error" show-icon class="error-banner" @close="error = ''"/>
 <section class="panel" v-loading="busy">
   <div class="panel-title"><h2>关键词自动回复</h2><el-button type="primary" @click="edit()">添加自动回复</el-button></div>
-  <p class="muted">命中后回复固定文字，无需 AI。每条消息只回复一条，优先级越大越优先；同优先级先添加的优先。</p>
   <form class="filterbar" @submit.prevent="filters()">
     <el-input v-model="query.query" aria-label="搜索自动回复" placeholder="搜索关键词或回复内容" maxlength="250" clearable/>
     <el-button native-type="submit">查询</el-button>
@@ -78,7 +77,7 @@ useRefresh(load, () => props.refreshKey)
     <el-table-column label="匹配" width="110"><template #default="{ row }">{{ row.mode === 'exact' ? '完整匹配' : '包含匹配' }}</template></el-table-column>
     <el-table-column prop="priority" label="优先级" width="90"/>
     <el-table-column label="冷却" width="100"><template #default="{ row }">{{ row.cooldown_seconds }} 秒</template></el-table-column>
-    <el-table-column label="状态" width="90"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag></template></el-table-column>
+    <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '已开启' : '已关闭' }}</el-tag></template></el-table-column>
     <el-table-column label="操作" width="150" fixed="right"><template #default="{ row }">
       <el-button text :disabled="busy" @click="edit(row)">编辑</el-button>
       <el-button text :disabled="busy" @click="toggle(row)">{{ row.enabled ? '停用' : '启用' }}</el-button>
@@ -88,7 +87,7 @@ useRefresh(load, () => props.refreshKey)
 </section>
 <section class="panel">
   <h2>测试自动回复</h2>
-  <p class="muted">预览已保存且启用的规则，不向群内发消息，不计算冷却。完整匹配忽略首尾空白、英文大小写和全半角差别；包含匹配允许关键词出现在消息中间。</p>
+  <p class="muted">仅预览，不向群内发送。</p>
   <form @submit.prevent="preview()">
     <el-input v-model="sample" type="textarea" :rows="3" maxlength="4000" aria-label="自动回复测试消息" placeholder="输入群友会发送的文字"/>
     <el-button class="test-button" native-type="submit" :loading="busy">测试已保存规则</el-button>
@@ -105,8 +104,8 @@ useRefresh(load, () => props.refreshKey)
     <el-form-item label="匹配方式"><el-radio-group v-model="form.mode"><el-radio value="exact">完整匹配</el-radio><el-radio value="contains">包含匹配</el-radio></el-radio-group></el-form-item>
     <el-form-item label="优先级"><el-input-number v-model="form.priority" :min="0" :max="1000" aria-label="自动回复优先级"/></el-form-item>
     <el-form-item label="冷却时间（秒）"><el-input-number v-model="form.cooldown_seconds" :min="0" :max="86400" aria-label="自动回复冷却时间"/></el-form-item>
-    <p class="muted">同一条规则在本群共用冷却时间，0 秒表示不冷却。停用后立即停止匹配。暂停群保护不影响自动回复。</p>
-    <el-form-item label="启用"><el-switch v-model="form.enabled" aria-label="启用自动回复"/></el-form-item>
+    <p class="muted">冷却为 0 表示不限频率；优先级越大越优先。</p>
+    <el-form-item label="使用这条自动回复"><el-switch v-model="form.enabled" aria-label="启用自动回复"/></el-form-item>
     <el-divider/>
     <el-form-item label="试一条消息"><el-input v-model="draftSample" maxlength="4000" aria-label="自动回复草稿测试消息"/></el-form-item>
     <el-button :loading="busy" @click="preview(true)">测试当前草稿</el-button>

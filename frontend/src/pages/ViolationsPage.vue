@@ -8,6 +8,7 @@ import { useRecords } from '../composables/useRecords'
 import { api, label, time } from '../api'
 import { useWorkspace } from '../workspace'
 import { useRefresh } from '../composables/useRefresh'
+import { operationError } from '../presentation'
 
 const props = defineProps<{ groupId: number; refreshKey: number }>()
 const selected = computed(() => props.groupId)
@@ -49,7 +50,7 @@ useRefresh(load, () => props.refreshKey)
 <el-table-column label="执行结果" min-width="180">
 <template #default="{ row }">
 <p v-if="row.correction">已纠正：{{ row.correction.reason }}</p>
-<div v-for="a in row.actions" :key="a.id">{{ operationNames[a.kind] || a.kind }}：{{ label(a.state) }}<small v-if="a.error">{{ a.error }}</small>
+<div v-for="a in row.actions" :key="a.id">{{ operationNames[a.kind] || a.kind }}：{{ label(a.state) }}<small v-if="a.error">{{ operationError(a.error) }}</small>
 </div>
 </template>
 </el-table-column>

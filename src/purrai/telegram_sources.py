@@ -16,6 +16,11 @@ def stored_channel_sources(snapshot):
         return []
 
 
+def linked_channel_post(message, linked_channel_id):
+    sender = message.get("sender_chat") or {}
+    return bool(linked_channel_id and sender.get("type") == "channel" and sender.get("id") == linked_channel_id)
+
+
 def channel_sources(message):
     """Only the message author's own cross-chat reference or forward counts.
 

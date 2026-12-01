@@ -265,15 +265,15 @@ async function save() {
 <el-form-item label="比对头像"><el-switch v-model="form.identity_match_photo"/></el-form-item>
 <el-form-item label="比对非空简介"><el-switch v-model="form.identity_match_bio"/></el-form-item>
 </div>
-<p class="muted">本人按数字 ID 识别。同名成员的头像或非空简介与本人一致才执行处置；空资料和读取失败不作为相同证据。入群、发言及编辑消息时检查，重复核验至少间隔 10 分钟。群管理员及防广告白名单豁免。</p>
-<p class="muted">开启“带按钮消息删除并永久封禁”后，普通成员发送带内联按钮的消息会被删除并永久封禁，不限入群时间，也包括未入群的频道评论者。访客机器人代发时处罚发起用户；管理员、防广告白名单和本机器人消息豁免。</p>
-<p class="muted">发图门槛同样限制视频、圆形视频和视频文件，仅限有可靠入群记录的新成员：发够指定条数的不同纯文字，或入群满 {{ form.media_newcomer_days }} 天即解除。没有入群记录的成员免除此门槛，广告检测继续生效。</p>
-<p class="muted">开启“只拦截广告联系人名片”时，普通名片可以分享，广告名片和黑名单联系方式会删除消息并永久封禁；关闭时，普通成员分享任何联系人都会封禁。群主、管理员及防广告白名单豁免。</p>
-<p class="muted">明确广告招揽和外群链接不限入群时长，删消息并永久封禁。公开链接会先核实群组类型；外部私密邀请统一处理。本群已知链接、允许链接及允许提及账号豁免链接检查；名单不豁免广告正文。明确举报或防骗引用只删外群链接，不自动永久封禁。</p>
+<p class="muted">同名且头像或非空简介与本人相同，才按冒充处理。</p>
+<details class="secondary-details"><summary>限制说明</summary>
+<p>新成员发够指定条数的不同纯文字，或入群满 {{ form.media_newcomer_days }} 天，即解除图片及视频限制。</p>
+<p>“只拦截广告联系人名片”关闭后，分享任何联系人都会删除消息并封禁。</p>
+<p>观察期结束且发言条数达标后，解除新人限制。</p>
+</details>
 <el-form-item label="允许的 Telegram 链接">
 <el-input v-model="allowedLinksText" type="textarea" :rows="3" placeholder="每行一个群组、频道或邀请链接"/>
 </el-form-item>
-<p class="muted">新成员观察期默认 3 天，并检查前 3 条消息；时限和条数都满足后结束。期间限制链接、@账号或群组、用户及频道转发，命中删除消息。钱包及代币合约地址拦截对所有普通成员生效，不限入群时间，命中只删消息。申请模式需要机器人邀请权限，并使用需要审核的入群链接；直进群仍会做群内验证。关闭验证不影响已开始的任务，可批量放行。</p>
 </section>
 <section v-show="activeTab === 'archive'" aria-label="归档说明"><p class="muted">保存机器人收到的群消息、编辑版本和处置结果。关闭记录不会清除已有数据；图片、视频原文件不会自动下载。已有消息可在“消息归档”中查询和导出。</p></section>
 <section v-show="activeTab === 'emoji'" aria-label="状态表情设置">
@@ -294,15 +294,17 @@ async function save() {
 <el-button type="danger" plain :disabled="busy || !form.emoji_status_blocked_packs?.length" @click="changeEmojiPacks('clear')">清空状态表情包黑名单</el-button>
 </div>
 <p class="muted">新增、移除和清空会立即保存，不影响其他尚未保存的群设置；重复链接自动忽略。</p>
-<p class="muted">入群时命中会永久封禁；群内发言命中会删除对应消息并永久禁言，成员留在群内。仅在入群和发消息时检查名字旁的表情状态，普通贴纸消息不触发这项处罚。程序初始名单：{{ catalog!.settings.defaults.emoji_status_blocked_packs.join('、') || '未设置' }}，实际检查以当前名单为准。清空名单不会自动解除已有封禁或禁言。</p>
+<p class="muted">入群命中会永久封禁，发言命中会删除消息并永久禁言。清空名单不会解除已有处罚。</p>
 </section>
 <section v-show="activeTab === 'chat'" aria-label="群聊天设置">
 <div class="settings-grid"><el-form-item v-for="key in chatTimingNumbers" :key="key" :label="catalog!.settings.labels?.[key] || key">
 <el-input-number v-model="form[key]" :min="bounds(key).minimum" :max="bounds(key).maximum" :aria-label="catalog!.settings.labels?.[key] || key"/>
 </el-form-item></div>
-<p class="muted">处理时限覆盖收消息、排队和发送前复核。连续对话窗口影响短回复是否算作续聊，设为 0 可关闭；合并窗口设为 0 时仅合并同一时间的消息。上下文还受条数限制，延长时间不会恢复已清理的记录。</p>
-<p class="muted">{{ chatStatus.configured ? `模型：${chatStatus.model}` : '使用前请在服务器填写聊天 API 地址、Key 和模型名。' }} 最近消息按群及话题分开。</p>
-<p v-if="chatStatus.budget" class="muted">今日模型请求 {{ chatStatus.budget.group_calls }}/{{ chatStatus.budget.group_call_limit }}；Token 预算 {{ chatStatus.budget.group_tokens }}/{{ chatStatus.budget.group_token_limit }}。额度每日按北京时间重置，由所有者配置；用完只暂停 AI 聊天。</p>
+<p v-if="!chatStatus.configured" class="muted">尚未配置聊天服务。</p>
+<details v-if="chatStatus.configured" class="secondary-details"><summary>聊天用量</summary>
+<p>模型：{{ chatStatus.model }}</p>
+<p v-if="chatStatus.budget">今日请求 {{ chatStatus.budget.group_calls }}/{{ chatStatus.budget.group_call_limit }}；Token {{ chatStatus.budget.group_tokens }}/{{ chatStatus.budget.group_token_limit }}</p>
+</details>
 <el-alert v-if="chatStatus.error" :title="chatStatus.error" type="warning" :closable="false"/>
 <div class="settings-toggles">
 <el-form-item label="开启群聊天">
@@ -315,7 +317,7 @@ async function save() {
 <el-switch v-model="form.chat_advertiser_cooldown" aria-label="AI广告识别与累计处罚"/>
 </el-form-item>
 </div>
-<p class="muted">独立广告审核不受聊天开关和聊天间隔限制。AI确认广告即删除；累计窗口、次数和处置可在“审核与提醒”修改。选择“AI确认广告后处罚”的关键词按本条规则执行；同一消息不重复计数。</p>
+<p class="muted">广告审核独立运行，不受聊天开关影响。</p>
 <el-form-item label="聊天昵称">
 <el-input v-model="form.chat_name" :minlength="bounds('chat_name').minLength" :maxlength="bounds('chat_name').maxLength" placeholder="群友也可以叫这个昵称来唤醒机器人"/>
 </el-form-item>
@@ -325,18 +327,18 @@ async function save() {
 <el-form-item label="聊天忽略口令">
 <el-input v-model="ignoredChatText" type="textarea" :rows="3" placeholder="每行一条其他机器人的按钮文字，例如签到、积分、币圈教程"/>
 </el-form-item>
-<p class="muted">整条消息与口令相同时不进入 AI 聊天或上下文。公共口令识别在“管理业务规则”维护；仅有斜杠或下划线不会自动获得豁免。</p>
+<p class="muted">整条消息与口令相同时，不触发聊天。</p>
 <el-form-item label="不回复名单">
 <el-input v-model="noReplyUsersText" type="textarea" :rows="3" placeholder="用户数字 ID，每行一个"/>
 </el-form-item>
-<p class="muted">名单内账号的普通消息不调用 AI 聊天，也不进入聊天上下文；即使 @ 或回复机器人也不接话。广告审查和群管理照常。移除 ID 后恢复回复。</p>
+<p class="muted">名单内成员不会收到聊天回复；广告审核照常。</p>
 <el-form-item label="自动识别重复口令">
 <el-switch v-model="form.chat_command_learning" aria-label="自动识别重复口令"/>
 </el-form-item>
 <el-form-item :label="`${form.chat_evidence_hours} 小时内识别次数（至少 ${form.chat_command_min_users} 位群友）`">
 <el-input-number v-model="form.chat_command_threshold" :aria-label="catalog!.settings.labels?.chat_command_threshold" :min="bounds('chat_command_threshold').minimum" :max="bounds('chat_command_threshold').maximum"/>
 </el-form-item>
-<p class="muted">只统计短功能口令；广告、链接、普通问句、重复投递和编辑不计数。达到门槛后从 AI 输入和历史上下文中排除，不删除群消息。</p>
+<p class="muted">达到次数和人数后自动忽略口令，不删除群消息。</p>
 <el-table v-if="chatStatus.commands?.items.length" :data="chatStatus.commands.items" size="small">
 <el-table-column prop="text" label="口令"/>
 <el-table-column prop="count" label="次数" width="65"/>
@@ -354,7 +356,6 @@ async function save() {
 <el-input-number v-model="form.chat_interval" :min="bounds('chat_interval').minimum" :max="bounds('chat_interval').maximum"/>
 </el-form-item>
 </div>
-<p class="muted">被 @、叫昵称或被回复时接话；刚聊过的群友可以接着说。不再固定等待，模型生成及接口限流仍需处理时间。普通含图消息不主动接话；明确提问时仍回答，说明看不到图片并依据正文和引用文字，不猜测图中内容。主动接话会先让模型判断是否适合发言。</p>
 <div class="settings-toggles">
 <el-form-item label="聊天使用贴纸">
 <el-switch v-model="form.chat_stickers" aria-label="聊天使用贴纸"/>
@@ -375,9 +376,9 @@ async function save() {
 <el-form-item label="防诈提醒最短间隔（秒）">
 <el-input-number v-model="form.chat_antifraud_interval" :min="bounds('chat_antifraud_interval').minimum" :max="bounds('chat_antifraud_interval').maximum"/>
 </el-form-item>
-<p class="muted">AI 可自由选择贴纸包已有的全部 emoji 标签，不限固定情绪；文字里的普通 emoji 也可自由使用。贴纸不重复最近 12 张。防诈提醒只在开启群聊天后、北京时间 9—23 点、最近 10 分钟有讨论且累计 50 条新消息时发送，默认至少间隔 6 小时。</p>
-<p v-if="chatStatus.stickers" class="muted">已加载 {{ chatStatus.stickers.ready }}/{{ chatStatus.stickers.total }} 个贴纸包；聊天 emoji 标签：{{ chatStatus.stickers.emoji_count || 0 }} 种<span v-if="chatStatus.stickers.unavailable?.length">；暂不可用：{{ chatStatus.stickers.unavailable.join('、') }}</span>
-</p>
+<details v-if="chatStatus.stickers" class="secondary-details"><summary>贴纸加载状态</summary>
+<p>已加载 {{ chatStatus.stickers.ready }}/{{ chatStatus.stickers.total }} 个贴纸包<span v-if="chatStatus.stickers.unavailable?.length">；暂不可用：{{ chatStatus.stickers.unavailable.join('、') }}</span></p>
+</details>
 <el-alert v-if="chatStatus.stickers?.error" :title="chatStatus.stickers.error" type="warning" :closable="false"/>
 <el-button v-if="!sharedMode" @click="resetChat">重新开始聊天上下文</el-button>
 </section>

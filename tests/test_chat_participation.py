@@ -9,7 +9,7 @@ from test_chat import FakeModel, age_reply, configured
 from test_bot_admin import click, markup, open_group
 
 
-@pytest.mark.parametrize("text", ["在线", "你好啊", "在吗？", "666666666", "１２３４５６", "1,234.56", "@purrai_bot 在线", "柴郡喵，在吗？"])
+@pytest.mark.parametrize("text", ["在线", "你好啊", "在吗？", "666666666", "１２３４５６", "1,234.56", "柴郡喵，在吗？"])
 async def test_low_information_opening_is_silent_without_penalty(env, text):
     chat, model = await configured(env)
     await chat.observe(message(1, text))
@@ -18,6 +18,37 @@ async def test_low_information_opening_is_silent_without_penalty(env, text):
     async with chat.db.sessions() as session:
         assert await session.scalar(select(Action)) is None
         assert await session.scalar(select(Violation)) is None
+
+
+@pytest.mark.parametrize("text,extra", [
+    ("@purrai_bot", {}),
+    ("@purrai_bot 在线", {}),
+    ("@PURRAI_BOT 人呢？", {}),
+    ("@purrai_bot 123", {}),
+    ("喵", {"entities": [{"type": "text_mention", "offset": 0, "length": 1, "user": {"id": 999}}]}),
+])
+async def test_explicit_mention_bypasses_short_opening_at_observation_and_context_filter(env, text, extra):
+    chat, model = await configured(env, chat_proactive=False)
+    await chat.observe(message(1, text, **extra))
+    assert await chat.run_one()
+    assert len(model.calls) == 1
+    assert model.calls[0][1]["messages"][0]["text"] == text
+    async with chat.db.sessions() as session:
+        turn = await session.scalar(select(ChatTurn))
+        assert turn.direct and turn.state == "done"
+
+
+@pytest.mark.parametrize("text,extra", [
+    ("@another_bot 在线", {}),
+    ("@purrai_bot_extra 在线", {}),
+    ("喵", {"entities": [{"type": "text_mention", "offset": 0, "length": 1, "user": {"id": 998}}]}),
+])
+async def test_mentioning_someone_else_does_not_receive_the_bot_mention_exemption(env, text, extra):
+    chat, model = await configured(env, chat_proactive=False)
+    await chat.observe(message(1, text, **extra))
+    assert not await chat.run_one() and not model.calls
+    async with chat.db.sessions() as session:
+        assert await session.scalar(select(ChatTurn)) is None
 
 
 @pytest.mark.parametrize("text", ["好", "100", "谢谢"])

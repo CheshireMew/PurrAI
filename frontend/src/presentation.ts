@@ -10,6 +10,21 @@ export function groupTypeName(type: string) {
   return ({ supergroup: '超级群', group: '普通群', channel: '频道', private: '私聊' } as Record<string, string>)[type] || '群聊'
 }
 
+export function ruleContent(rule: { kind: string; value: string }) {
+  if (rule.kind !== 'block_target') return rule.value
+  const separator = rule.value.indexOf(':')
+  if (separator < 0) return rule.value
+  const kind = rule.value.slice(0, separator), value = rule.value.slice(separator + 1)
+  if (kind === 'account') return `@${value}`
+  if (kind === 'invite') return `https://t.me/+${value}`
+  return ['domain', 'phone', 'email', 'url', 'channel'].includes(kind) ? value : rule.value
+}
+
+export function operationError(value?: string | null) {
+  return (value || '').replace(/^.*\baction=\S+.*? · /, '')
+    .replace(/^[\w.]+(?:Error|Exception):\s*/, '').split(' <- ')[0]
+}
+
 export function statusTone(state: string): TagProps['type'] {
   if (['active', 'passed', 'succeeded', 'deleted'].includes(state)) return 'success'
   if (['error', 'failed'].includes(state)) return 'danger'

@@ -309,6 +309,8 @@ class RestrictionActions:
         )
 
     async def unban(self, session, action, group, verification, member):
+        if action.actor_id is not None and action.payload.get("release_current"):
+            return await self.unban_current(session, action, group, verification, member)
         if action.payload.get("request_cooldown"):
             if member:
                 member.request_until = 0
@@ -318,6 +320,31 @@ class RestrictionActions:
         if member and member.owned_restriction and member.owned_restriction.get("kind") != "ban":
             return await self.restore(session, action, group, verification, member)
         await self.unban_member(session, action, group, verification, member)
+
+    async def unban_current(self, session, action, group, verification, member):
+        current = await self.action_call(
+            session, action, "get_chat_member", chat_id=group.id, user_id=action.user_id
+        )
+        if current.get("status") == "restricted":
+            await self.action_call(
+                session, action, "restrict_chat_member", chat_id=group.id, user_id=action.user_id,
+                permissions=dict.fromkeys(ALL_PERMISSIONS, True),
+                use_independent_chat_permissions=True, until_date=0,
+            )
+        elif not is_admin(current):
+            await self.action_call(
+                session, action, "unban_chat_member", chat_id=group.id, user_id=action.user_id,
+                only_if_banned=True,
+            )
+        member.owned_restriction, member.restriction_conflict = None, False
+        member.present = is_present(current)
+        if verification:
+            verification.state, verification.failure_action, verification.error = "passed", "", ""
+            verification.updated_at = now()
+            await cleanup(session, verification)
+        await self.trust.trust_member(
+            session, member, action.actor_id, action.reason or "管理员手动解除当前限制", exclude_action=action.id,
+        )
 
     async def unban_member(self, session, action, group, verification, member):
         if not member or not member.owned_restriction or member.owned_restriction.get("kind") != "ban":

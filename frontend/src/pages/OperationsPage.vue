@@ -6,6 +6,7 @@ import { useRecords } from '../composables/useRecords'
 import { useRefresh } from '../composables/useRefresh'
 import { useWorkspace } from '../workspace'
 import { label, time } from '../api'
+import { operationError } from '../presentation'
 import type { Operation } from '../types'
 import { savedFilters } from '../navigation'
 
@@ -36,11 +37,11 @@ useRefresh(load, () => props.refreshKey)
 <el-alert v-if="error" :title="error" type="error" :closable="false"/>
 <el-table :data="rows" empty-text="没有匹配的操作记录">
 <el-table-column label="时间" min-width="170"><template #default="{ row }">{{ time(row.created_at) }}</template></el-table-column>
-<el-table-column label="操作" min-width="180"><template #default="{ row }">{{ catalog!.operations[row.kind] || row.kind }}<div class="cell-sub">{{ row.id }}</div></template></el-table-column>
+<el-table-column label="操作" min-width="180"><template #default="{ row }">{{ catalog!.operations[row.kind] || row.kind }}</template></el-table-column>
 <el-table-column label="成员 / 操作者" min-width="170"><template #default="{ row }">{{ row.user_id || row.payload?.result?.user_id || '—' }} / {{ row.actor_id || '系统' }}</template></el-table-column>
 <el-table-column prop="reason" label="原因" min-width="200"/>
 <el-table-column v-if="me?.root" label="核实" width="130"><template #default="{ row }"><el-button v-if="row.can_review_delivery" text @click="reviewing = row">登记核实结果</el-button></template></el-table-column>
-<el-table-column label="状态与结果" min-width="250"><template #default="{ row }">{{ label(row.state) }}<div>{{ row.error }}</div><p v-if="row.manual_review">人工核实{{ row.manual_review.outcome === 'completed' ? '已完成' : '未完成' }}：{{ row.manual_review.reason }}</p><details v-if="row.payload?.result"><summary>变更内容</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ JSON.stringify(row.payload.result, null, 2) }}</pre></details></template></el-table-column>
+<el-table-column label="状态与结果" min-width="250"><template #default="{ row }">{{ label(row.state) }}<div>{{ operationError(row.error) }}</div><p v-if="row.manual_review">人工核实{{ row.manual_review.outcome === 'completed' ? '已完成' : '未完成' }}：{{ row.manual_review.reason }}</p><details class="secondary-details"><summary>详情</summary><p>操作编号：{{ row.id }}</p><p v-if="row.error">{{ row.error }}</p><pre v-if="row.payload?.result" class="diagnostic-detail">{{ JSON.stringify(row.payload.result, null, 2) }}</pre></details></template></el-table-column>
 </el-table>
 <el-pagination v-model:current-page="pagination" :page-size="20" :total="total" layout="prev, pager, next, total" @current-change="load"/>
 </section>

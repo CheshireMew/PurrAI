@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
 from purrai.chat_retraction import receipt
+from purrai.chat_state import mentioned
 from purrai.models import ChatMessage, ChatTurn, Meta, now
 from purrai.rules import compact, normalize
 
@@ -85,8 +86,8 @@ def has_dialogue(history, sender_id, message_id, received_at, cfg):
         and received_at - cfg.chat_dialogue_seconds <= answered <= received_at for user, source, answered in history))
 
 
-async def assess(session, group_id, topic_id, message_id, sender_id, text, cfg, telegram, *, reply_to=0, reference_text="", remember=False):
-    if (low_information(text, cfg, telegram) and not (reference_text and not low_information(reference_text, cfg, telegram))
+async def assess(session, group_id, topic_id, message_id, sender_id, text, cfg, telegram, *, reply_to=0, reference_text="", remember=False, explicit_mention=False):
+    if (not explicit_mention and low_information(text, cfg, telegram) and not (reference_text and not low_information(reference_text, cfg, telegram))
             and reply_to not in await reply_ids(session, group_id, topic_id, cfg)
             and not has_dialogue(await dialogue_history(session, group_id, topic_id, telegram), sender_id, message_id, now(), cfg)):
         return SHORT_REASON
@@ -107,7 +108,7 @@ async def assess(session, group_id, topic_id, message_id, sender_id, text, cfg, 
     return ""
 
 
-async def excluded_ids(session, group_id, topic_id, records, cfg, telegram):
+async def excluded_ids(session, group_id, topic_id, records, cfg, telegram, *, opening_exempt_ids=()):
     _, seen = await load(session, group_id, cfg)
     replies = await reply_ids(session, group_id, topic_id, cfg)
     dialogue = await dialogue_history(session, group_id, topic_id, telegram)
@@ -124,7 +125,8 @@ async def excluded_ids(session, group_id, topic_id, records, cfg, telegram):
             continue
         reference = row.get("quote") or merged.get(row.get("reply_to"), {}).get("text", "")
         meaningful_reference = bool(row.get("image_unavailable") or reference and not low_information(reference, cfg, telegram))
-        if (low_information(row["text"], cfg, telegram) and not meaningful_reference and row.get("reply_to") not in replies
+        if (row["id"] not in opening_exempt_ids and not mentioned({"text": row["text"]}, telegram)
+                and low_information(row["text"], cfg, telegram) and not meaningful_reference and row.get("reply_to") not in replies
                 and not has_dialogue(dialogue, row.get("speaker_id"), row["id"], received.get(row["id"]), cfg)):
             excluded.add(row["id"])
         key = fingerprint(topic_id, row.get("speaker_id", 0), row["text"], cfg, telegram)

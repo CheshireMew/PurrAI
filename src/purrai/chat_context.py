@@ -14,13 +14,13 @@ from purrai import chat_commands
 from purrai.chat_participation import excluded_ids as participation_exclusions
 from purrai.chat_messages import recent_messages
 from purrai.group_link_identity import own_channel_id
-from purrai.chat_state import UNREADABLE_IMAGE, blocked_message, ignored_text, image_message_ids, message_bursts, permitted_images, session_state, store_state
+from purrai.chat_state import UNREADABLE_IMAGE, blocked_message, ignored_text, image_message_ids, mentioned, message_bursts, message_snapshot, permitted_images, session_state, store_state
 from purrai.models import ArchivedMessage, ChatMessage, ChatTurn, Group, MessageRevision, Meta, now
 from purrai.schemas import GroupSettings
 from purrai.policy_work import policy_work
 from purrai.rules import message_content, assess
 from purrai.message_identity import profile_name
-from purrai.telegram_sources import channel_sources, external_channel_reasons, stored_channel_sources
+from purrai.telegram_sources import channel_sources, external_channel_reasons, linked_channel_post, stored_channel_sources
 
 
 def latest_payload():
@@ -46,7 +46,13 @@ def filter_policy(context, cfg, rules, command_state, recent, sources, speakers,
     context = [dict(row) for row in context]
     excluded = set(excluded)
     ignored = cfg.chat_ignored_texts + chat_commands.learned(command_state, cfg, rules)
-    links = {identifier for identifier, payload in payloads.items() if has_link(*message_content(payload), rules=rules)}
+    linked_posts = {identifier for identifier, sender in speakers.items() if linked_channel_id and sender == linked_channel_id}
+    context_ids = {row["id"] for row in context}
+    links = {identifier for identifier, payload in payloads.items()
+             if identifier not in linked_posts and has_link(*message_content(payload), rules=rules)}
+    excluded.update(identifier for identifier, payload in payloads.items()
+                    if identifier in context_ids and (payload.get("sender_chat") or {}).get("type") == "channel"
+                    and not linked_channel_post(payload, linked_channel_id))
     excluded.update(identifier for identifier, timestamp in sent_at.items()
                     if timestamp < now() - cfg.chat_context_hours * 3600)
     excluded.update(identifier for identifier, review in reviews.items()
@@ -77,14 +83,16 @@ def filter_policy(context, cfg, rules, command_state, recent, sources, speakers,
     if cfg.chat_advertiser_cooldown:
         excluded.update(row["id"] for row in records if not row.get("bot")
                         and chat_commands.advertiser_blocked(command_state, row.get("speaker_id"), cfg))
-    links.update(row["id"] for row in records if has_link(row["text"], rules=rules))
+    links.update(row["id"] for row in records if row["id"] not in linked_posts and has_link(row["text"], rules=rules))
     excluded.update(links)
     excluded.update(row["id"] for row in records if row.get("reply_to") in links)
     excluded.update(row["id"] for row in records if (
         not row["text"].strip()
         or ignored_text(row["text"], ignored, bot_username, rules=rules)
         or not row.get("bot") and chat_commands.known_ad(command_state, row["text"], row.get("speaker_id"), row.get("name", ""), rules=rules)
-        or not row.get("bot") and input_reasons(row["text"], rules, cfg.model_dump(), direct=direct and row["id"] == message_id)
+        or not row.get("bot") and any(reason != LINK_REASON or row["id"] not in linked_posts for reason in
+            input_reasons(row["text"], rules, cfg.model_dump(), direct=direct and row["id"] == message_id,
+                          urls=message_content(payloads.get(row["id"], {}))[1]))
         or not row.get("bot") and assess("", [], rules, cfg.model_dump(), sender_name=row.get("name", ""))["name_reasons"]
     ))
     # Do not keep our old commentary on removed content as a fresh topic.
@@ -94,7 +102,9 @@ def filter_policy(context, cfg, rules, command_state, recent, sources, speakers,
         if row["id"] in excluded:
             continue
         quote = row.get("quote", "")
-        if (row.get("reply_to") in excluded or input_reasons(quote, rules, cfg.model_dump())
+        if (row.get("reply_to") in excluded or any(reason != LINK_REASON or row.get("reply_to") not in linked_posts
+                for reason in input_reasons(quote, rules, cfg.model_dump(),
+                    urls=payloads.get(row["id"], {}).get("reference_urls", [])))
                 or quote and (ignored_text(quote, ignored, bot_username, rules=rules)
                               or chat_commands.known_ad(command_state, quote,
                                   row.get("reply_to_speaker_id"), names.get(row.get("reply_to"), row.get("reply_to_name", "")), rules=rules))):
@@ -139,7 +149,7 @@ class ChatContext:
         source_metadata.update({row.message_id: stored_channel_sources(row.reply_text) for row in sources})
         # Older chat rows did not retain channel origins. Recover them from the
         # independent archive, including sources already absent from chat's window.
-        payloads = {}
+        payloads = {row.message_id: message_snapshot(row) for row in sources}
         sent_at = {row["id"]: row["sent_at"] for row in context if "sent_at" in row}
         sent_at.update({row.message_id: row.sent_at for row in sources})
         names = {row.message_id: row.sender_name for row in sources}
@@ -153,7 +163,7 @@ class ChatContext:
                 names[identifier] = profile_name({"first_name": name, "username": username})
             if payload:
                 source_metadata[identifier] = channel_sources(payload)
-                payloads[identifier] = payload
+                payloads[identifier] = {**payloads.get(identifier, {}), **payload}
         context = [{**row, "name": names[row["id"]]} if row["id"] in names else row for row in context]
         linked_channel_id = await own_channel_id(session, group_id)
         # Include frozen entries whose small rolling ChatMessage row has aged out.
@@ -169,7 +179,11 @@ class ChatContext:
         result, excluded = await policy_work(session, filter_policy, context, cfg, rules, command_state,
             recent, sources, speakers, source_metadata, sent_at, names, linked_channel_id, excluded,
             reviews, message_id, direct, getattr(self.tg, "username", ""), payloads, allowed_images, group_id)
-        excluded.update(await participation_exclusions(session, group_id, topic_id, result, cfg, self.tg))
+        opening_exempt_ids = {identifier for identifier, payload in payloads.items() if mentioned(payload, self.tg)}
+        opening_exempt_ids.update(identifier for identifier, sender in speakers.items()
+                                  if linked_channel_id and sender == linked_channel_id)
+        excluded.update(await participation_exclusions(session, group_id, topic_id, result, cfg, self.tg,
+                                                       opening_exempt_ids=opening_exempt_ids))
         exclude_bot_replies(result, excluded)
         return [({key: value for key, value in row.items()
                   if key not in ("reply_to", "quote", "reply_to_speaker_id", "reply_to_name")}
@@ -285,6 +299,7 @@ class ChatContext:
                     "bot": row.is_bot,
                     "text": row.text,
                     "sent_at": row.sent_at,
+                    **({"image_unavailable": True} if message_snapshot(row).get("image_unavailable") else {}),
                     **({"channel_sources": origins} if origins else {}),
                     **({"reply_to": row.reply_to_id} if source or row.reply_to_id in visible_ids or row.is_bot else {}),
                     **({"quote": quote} if quote else {}),
@@ -361,22 +376,26 @@ class ChatContext:
             session, target.group_id, target.reply_to_id, sender_id,
         ):
             return {}
-        include_text = "text" in snapshot and not (archived and archived.sender_type == "bot")
+        linked_channel_id = await own_channel_id(session, target.group_id)
+        own_post = bool(linked_channel_id and sender_id == linked_channel_id)
+        include_text = bool(("text" in snapshot or own_post and archived) and not (archived and archived.sender_type == "bot"))
         text = ((archived.text or archived.caption) if archived else snapshot["text"]) if include_text else ""
         group = await session.get(Group, target.group_id)
         rules = await effective_rules(session, target.group_id)
         origins = snapshot.get("reference_sources", [])
+        urls = snapshot.get("reference_urls", [])
         if archived:
             payload = await session.scalar(select(latest_payload()).select_from(ArchivedMessage).where(
                 ArchivedMessage.id == archived.id,
             ))
             if payload:
                 origins = channel_sources(payload)
-        linked_channel_id = await own_channel_id(session, target.group_id)
+                urls = message_content(payload)[1]
         def check_reference():
             return (external_channel_reasons(origins, target.group_id, group.settings, rules,
                                              linked_channel_id=linked_channel_id),
-                    input_reasons(text, rules, group.settings))
+                    [reason for reason in input_reasons(text, rules, group.settings, urls=urls)
+                     if reason != LINK_REASON or not own_post])
         invalid_source, reasons = await policy_work(session, check_reference)
         if invalid_source:
             return {}

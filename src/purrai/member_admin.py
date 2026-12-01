@@ -261,7 +261,8 @@ class MemberAdministration:
             verification = None
         if verification and verification.state in ACTIVE and action == "mute":
             raise ManagementError(409, "此成员正在验证，已处于禁言状态；请使用放行、重出题或封禁")
-        if verification and action in ("release", "reissue", "ban", "unmute", "unban"):
+        if verification and (action in ("release", "reissue", "ban", "unmute")
+                             or action == "unban" and verification.flow == "join_request"):
             return await self.verification_action(
                 actor,
                 verification.id,
@@ -289,7 +290,16 @@ class MemberAdministration:
             payload = {"generation": member.generation}
             if duration_seconds:
                 payload["duration_seconds"] = duration_seconds
-            if kind in ("unmute", "unban"):
+            if kind == "unmute":
                 payload["restriction"] = restriction_identity(member)
+            elif kind == "unban":
+                payload["release_current"] = True
+                current = await session.get(Verification, verification.id) if verification else None
+                if current and current.generation == member.generation and (
+                    current.state in ACTIVE
+                    or current.state == "failed" and current.failure_action == "permanent_mute"
+                ):
+                    current.state, current.nonce = "releasing", secrets.token_hex(4)
+                    payload["verification_id"] = current.id
             row = await enqueue(session, kind, key, group_id, user_id, payload, 0, actor, reason)
             return row_dict(row)

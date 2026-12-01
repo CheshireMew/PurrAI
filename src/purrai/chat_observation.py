@@ -12,7 +12,7 @@ from purrai.chat_retraction import RECEIPT_RETENTION
 from purrai.group_link_identity import own_channel_id
 from purrai.chat_state import (
     UNREADABLE_IMAGE, addressed, chat_sender, has_image, human_message, ignored_text,
-    message_bursts, reply_snapshot,
+    mentioned, message_bursts, reply_snapshot,
 )
 from purrai.models import ChatMessage, ChatTurn, Group, now
 from purrai.rules import message_content, assess, ai_keyword_rules
@@ -20,7 +20,7 @@ from purrai.message_identity import profile_name
 from purrai.schemas import GroupSettings
 from purrai.stickers import sticker_text
 from purrai.chat_telemetry import observation
-from purrai.telegram_sources import channel_sources, external_channel_reasons
+from purrai.telegram_sources import channel_sources, external_channel_reasons, linked_channel_post
 from purrai.policy_work import PolicyExecution, policy_work
 from purrai.action_execution import ActionSuperseded
 
@@ -59,6 +59,11 @@ class ChatObservation:
             group = await session.get(Group, group_id)
             if not group or not group.approved:
                 return
+            linked_channel_id = await own_channel_id(session, group_id)
+            channel_post = linked_channel_post(message, linked_channel_id)
+            if channel_post:
+                sender = {"id": linked_channel_id, "first_name": message["sender_chat"].get("title", "")}
+                session.info["policy_messages"] = {(group_id, message_id): linked_channel_id}
             cfg = GroupSettings.model_validate(group.settings)
             no_reply = sender.get("id") in cfg.chat_no_reply_user_ids
             if row and (message.get("edit_date", 0), update_id) < (row.edited_at, row.update_id):
@@ -68,11 +73,13 @@ class ChatObservation:
             direct = addressed(message, self.tg, cfg.chat_name)
             rules = await effective_rules(session, group_id)
             urls = message_content(message)[1]
-            linked_channel_id = await own_channel_id(session, group_id)
             def assess_input():
                 reasons = input_reasons(text, rules, group.settings, direct=direct, urls=urls)
+                if channel_post:
+                    reasons = [reason for reason in reasons if reason != LINK_REASON]
                 reasons += assess("", [], rules, group.settings, sender_name=profile_name(sender))["name_reasons"]
-                if has_link(*message_content(message.get("reply_to_message") or {}), rules=rules):
+                reply = message.get("reply_to_message") or {}
+                if not linked_channel_post(reply, linked_channel_id) and has_link(*message_content(reply), rules=rules):
                     reasons.append(LINK_REASON)
                 reasons += external_channel_reasons(channel_sources(message), group_id, group.settings, rules,
                                                     linked_channel_id=linked_channel_id)
@@ -109,14 +116,16 @@ class ChatObservation:
             if cfg.chat_advertiser_cooldown and chat_commands.advertiser_blocked(command_state, sender.get("id"), cfg):
                 reasons.append("广告账号聊天冷却中")
             image = has_image(message) and await policy_work(session, human_message, {**message, "text": UNREADABLE_IMAGE}, rules=rules)
-            eligible = await policy_work(session, human_message,
+            eligible = (channel_post and bool(text) or await policy_work(session, human_message,
                 {**message, "text": text or UNREADABLE_IMAGE} if image else message, ignored,
                 bot_username=getattr(self.tg, "username", ""), rules=rules,
-            ) and (direct or not (image or has_image(message.get("reply_to_message") or {})))
+            )) and (channel_post or direct or not (image or
+                has_image(message.get("reply_to_message") or {}) and
+                not linked_channel_post(message.get("reply_to_message") or {}, linked_channel_id)))
             if command:
                 image, eligible = False, False
                 logger.info("聊天口令已排除 group=%s message=%s", group_id, message_id)
-            if eligible and not no_reply and not reasons and allowed and not image:
+            if eligible and not no_reply and not reasons and allowed and not image and not channel_post:
                 topic_id = (message.get("message_thread_id") or 0) if message.get("is_topic_message") else 0
                 reason = await participation_reason(
                     session, group_id, topic_id, message_id, sender["id"], text, cfg, self.tg,
@@ -124,6 +133,7 @@ class ChatObservation:
                     reference_text=(UNREADABLE_IMAGE if direct and has_image(message.get("reply_to_message") or {})
                                     else message_content(message.get("reply_to_message") or {})[0]),
                     remember=not row and not edited and now() - cfg.chat_message_max_age_seconds <= message["date"] <= now() + 60,
+                    explicit_mention=mentioned(message, self.tg),
                 )
                 if reason:
                     reasons.append(reason)
@@ -147,14 +157,15 @@ class ChatObservation:
                     "消息已超过处理时限" if now() - message["date"] > cfg.chat_message_max_age_seconds else
                     "主动参与已关闭，未直接叫到机器人" if not cfg.chat_proactive and not direct else
                     "编辑或重复收到的消息，不新建回复" if edited or row else
-                    "消息不属于可参与的普通文字对话" if not eligible else "已进入聊天调度，等待模型判断")
+                    "消息不属于可参与的普通文字对话" if not eligible else
+                    "本群关联频道帖，保留作聊天上下文" if channel_post else "已进入聊天调度，等待模型判断")
                 await observation(session, group_id, message_id, topic,
-                                  "queued" if (eligible or review_only) and not (edited or row) and (cfg.chat_proactive or direct or review_only)
+                                  "context" if channel_post and eligible else "queued" if (eligible or review_only) and not (edited or row) and (cfg.chat_proactive or direct or review_only)
                                   and not (image and not direct) and now() - message["date"] <= cfg.chat_message_max_age_seconds else "filtered", explanation)
             if row:
                 row.text, row.eligible = text[:1600], eligible
                 row.sender_name = profile_name(sender)
-                row.reply_text = reply_snapshot(message, direct=direct)
+                row.reply_text = reply_snapshot(message, direct=direct, linked_channel_id=linked_channel_id)
                 row.edited_at, row.update_id = message.get("edit_date", 0), update_id
                 return  # Editing and redelivery never create another reply.
             if not (eligible or image or review_only or reasons and human) or (edited and not image) or not cfg.chat_enabled or not self.settings.chat_ready:
@@ -171,7 +182,7 @@ class ChatObservation:
                 sender_name=profile_name(sender),
                 text=text[:1600],
                 reply_to_id=reply.get("message_id", 0),
-                reply_text=reply_snapshot(message, direct=direct),
+                reply_text=reply_snapshot(message, direct=direct, linked_channel_id=linked_channel_id),
                 sent_at=message["date"],
                 received_at=now(),
                 update_id=update_id,
@@ -190,7 +201,7 @@ class ChatObservation:
                 .offset(80)
             )
             await session.execute(delete(ChatMessage).where(ChatMessage.id.in_(older)))
-            if not await self.schedule(session, row, cfg, message, direct, image, reasons, review_only):
+            if channel_post or not await self.schedule(session, row, cfg, message, direct, image, reasons, review_only):
                 return
         self.wakeup.set()
 

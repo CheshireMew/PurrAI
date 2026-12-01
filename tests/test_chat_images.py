@@ -47,8 +47,9 @@ async def test_nearby_photo_and_text_are_silent_without_an_explicit_request(env,
 @pytest.mark.parametrize("separation,expected", [(10, False), (11, True)])
 async def test_image_window_uses_actual_send_times_and_expires(env, separation, expected):
     chat, model = await configured(env)
-    await chat.observe(photo(1, date=int(now()) - separation))
-    await chat.observe(message(2, "晚饭吃点什么比较好？"))
+    sent_at = int(now())
+    await chat.observe(photo(1, date=sent_at - separation))
+    await chat.observe(message(2, "晚饭吃点什么比较好？", date=sent_at))
     await due(chat)
     assert await chat.run_one() is expected
     assert bool(model.calls) is expected

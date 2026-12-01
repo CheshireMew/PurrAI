@@ -7,8 +7,9 @@ from contextlib import suppress
 from purrai.models import Meta
 from purrai.sender_identity import sender_name
 from purrai.stickers import sticker_text
-from purrai.telegram_sources import channel_sources
+from purrai.telegram_sources import channel_sources, linked_channel_post
 from purrai.message_eligibility import blocked_message as blocked_message
+from purrai.rules import message_content
 
 from purrai.schemas import GroupSettings
 
@@ -55,10 +56,30 @@ def permitted_images(rows, message_id, direct, window=IMAGE_BURST_WINDOW):
     ), set())
 
 
-def reply_snapshot(message, *, direct=True):
-    """Retain who was quoted; only explicit image/channel questions retain text."""
+def message_snapshot(row):
+    """Recover chat's own source metadata even when the archive is disabled."""
+    try:
+        snapshot = json.loads(row.reply_text)
+        source = snapshot.get("source", {})
+        if snapshot.get("reference_urls"):
+            source = {**source, "reference_urls": snapshot["reference_urls"]}
+    except (ValueError, TypeError, AttributeError):
+        source = {}
+    return {**source, "text": row.text}
+
+
+def reply_snapshot(message, *, direct=True, linked_channel_id=0):
+    """Retain source entities and eligible image/channel reference text."""
     sources = channel_sources(message)
     metadata = {"channel_sources": sources} if sources else {}
+    source = {"sender_chat": message["sender_chat"]} if message.get("sender_chat") else {}
+    entities = message.get("entities") or message.get("caption_entities")
+    if entities:
+        source["entities"] = entities
+    if has_image(message):
+        source["image_unavailable"] = True
+    if source:
+        metadata["source"] = source
     fallback = json.dumps(metadata, ensure_ascii=False) if metadata else ""
     reply = message.get("reply_to_message") or {}
     if not reply.get("message_id"):
@@ -72,8 +93,11 @@ def reply_snapshot(message, *, direct=True):
     channel = (reply.get("sender_chat") or {}).get("type") == "channel"
     bot_source = (sender.get("is_bot") or reply.get("via_bot") or (reply.get("forward_from") or {}).get("is_bot")
                   or ((reply.get("forward_origin") or {}).get("sender_user") or {}).get("is_bot"))
-    if direct and (channel or has_image(reply)) and (channel or not bot_source):
+    if (direct or linked_channel_post(reply, linked_channel_id)) and (channel or has_image(reply)) and (channel or not bot_source):
         snapshot.update(text=(reply.get("text") or reply.get("caption") or "")[:1600], image_unavailable=has_image(reply))
+        urls = message_content(reply)[1]
+        if urls:
+            snapshot["reference_urls"] = urls
     return json.dumps(snapshot, ensure_ascii=False)
 
 
@@ -121,7 +145,7 @@ def human_message(message, ignored_texts=(), *, bot_username="", rules=None):
     )
 
 
-def addressed(message, telegram, name):
+def mentioned(message, telegram):
     text = message.get("text") or message.get("caption") or ""
     username = getattr(telegram, "username", "")
     mention = bool(username and re.search(r"@" + re.escape(username) + r"(?![A-Za-z0-9_])", text, re.I))
@@ -129,9 +153,14 @@ def addressed(message, telegram, name):
     mention |= any(
         e.get("type") == "text_mention" and e.get("user", {}).get("id") == telegram.user_id for e in entities
     )
+    return mention
+
+
+def addressed(message, telegram, name):
+    text = message.get("text") or message.get("caption") or ""
     reply = message.get("reply_to_message") or {}
     return (
-        mention or name.casefold() in text.casefold() or reply.get("from", {}).get("id") == telegram.user_id
+        mentioned(message, telegram) or name.casefold() in text.casefold() or reply.get("from", {}).get("id") == telegram.user_id
     )
 
 

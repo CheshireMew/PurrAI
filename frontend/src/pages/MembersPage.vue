@@ -8,7 +8,7 @@ import { useLatestRequest } from '../composables/useLatestRequest'
 import type { Operation, Page, Verification, Violation, Whitelist } from '../types'
 import { route, savedFilters, saveFilters } from '../navigation'
 import { useDraftClose } from '../composables/useDraftClose'
-import { restrictionName } from '../presentation'
+import { operationError, restrictionName } from '../presentation'
 
 type MemberDetail = { user_id: number; current: Record<string, any> | null; current_error: string; checked_at: number | null;
   member: { joined_at: number; join_observed: boolean; passed_at: number; owned_restriction?: Record<string, any> | null } | null;
@@ -78,12 +78,14 @@ async function submit() {
 <h2>查询成员</h2>
 <form class="filterbar" @submit.prevent="search()"><el-input v-model="target" aria-label="成员数字 ID" placeholder="Telegram 用户数字 ID"/><el-button native-type="submit" type="primary">查询成员</el-button></form>
 <template v-if="detail">
-<p>成员 {{ detail.user_id }} · {{ detail.current ? statuses[detail.current.status] || detail.current.status : '当前状态未核实' }} · 核实时间 {{ time(detail.checked_at || 0) }}</p>
+<p>成员 {{ detail.user_id }} · {{ detail.current ? statuses[detail.current.status] || detail.current.status : '当前状态未核实' }}</p>
 <el-alert v-if="detail.current_error" :title="detail.current_error" type="warning" :closable="false"/>
-<p v-if="detail.member?.join_observed">观察到的入群时间：{{ time(detail.member.joined_at) }}；验证通过：{{ time(detail.member.passed_at) }}</p>
-<p v-else>未保存可靠的入群时间，不能据此判断成员在群时长。</p>
 <p>白名单：{{ detail.whitelist ? `免验证${detail.whitelist.verification ? '是' : '否'}，免自动处罚${detail.whitelist.moderation ? '是' : '否'}` : '未加入' }}</p>
+<details class="secondary-details"><summary>更多成员信息</summary>
+<p>状态核实时间：{{ time(detail.checked_at || 0) }}</p>
+<p v-if="detail.member?.join_observed">观察到的入群时间：{{ time(detail.member.joined_at) }}；验证通过：{{ time(detail.member.passed_at) }}</p>
 <p v-if="detail.member?.owned_restriction">PurrAI 记录的限制：{{ restrictionName(detail.member.owned_restriction.kind) }}；到期 {{ detail.member.owned_restriction.until_date ? time(detail.member.owned_restriction.until_date) : '永久' }}</p>
+</details>
 <el-form label-position="top">
 <el-form-item label="成员操作"><el-select v-model="action" aria-label="成员操作"><el-option v-for="item in ['release', 'reissue', 'mute', 'ban', 'unmute', 'unban']" :key="item" :value="item" :label="catalog!.operations[item]"/></el-select></el-form-item>
 <el-form-item v-if="['mute', 'ban'].includes(action)" label="本次处罚时长"><el-checkbox v-model="customDuration">单独设置本次时长</el-checkbox><template v-if="customDuration"><el-input-number v-model="duration" :min="1" :max="2592000" aria-label="本次时长数值"/><el-select v-model="unit" aria-label="时长单位"><el-option :value="1" label="秒"/><el-option :value="60" label="分钟"/><el-option :value="3600" label="小时"/><el-option :value="86400" label="天"/></el-select></template><span v-else>沿用本群设置</span></el-form-item>
@@ -92,9 +94,9 @@ async function submit() {
 </el-form>
 </template>
 </section>
-<template v-if="detail">
+<details v-if="detail" class="panel"><summary>成员历史记录</summary>
 <section class="panel"><h2>验证记录（共 {{ detail.verifications.total }} 条，最近 20 条）</h2><el-table :data="detail.verifications.items"><el-table-column prop="user_name" label="成员"/><el-table-column label="状态"><template #default="{ row }">{{ label(row.state) }}</template></el-table-column><el-table-column label="截止"><template #default="{ row }">{{ time(row.deadline) }}</template></el-table-column><el-table-column prop="error" label="说明"/></el-table></section>
 <section class="panel"><h2>违规记录（共 {{ detail.violations.total }} 条，最近 20 条）</h2><el-table :data="detail.violations.items"><el-table-column prop="excerpt" label="摘录"/><el-table-column label="命中原因"><template #default="{ row }">{{ row.reasons.join('；') }}</template></el-table-column><el-table-column label="时间"><template #default="{ row }">{{ time(row.created_at) }}</template></el-table-column></el-table></section>
-<section class="panel"><h2>操作记录（共 {{ detail.actions.total }} 条，最近 20 条）</h2><el-table :data="detail.actions.items"><el-table-column label="操作"><template #default="{ row }">{{ catalog!.operations[row.kind] || row.kind }}</template></el-table-column><el-table-column label="状态"><template #default="{ row }">{{ label(row.state) }}</template></el-table-column><el-table-column prop="reason" label="原因"/><el-table-column prop="error" label="说明"/></el-table></section>
-</template>
+<section class="panel"><h2>操作记录（共 {{ detail.actions.total }} 条，最近 20 条）</h2><el-table :data="detail.actions.items"><el-table-column label="操作"><template #default="{ row }">{{ catalog!.operations[row.kind] || row.kind }}</template></el-table-column><el-table-column label="状态"><template #default="{ row }">{{ label(row.state) }}</template></el-table-column><el-table-column prop="reason" label="原因"/><el-table-column label="说明"><template #default="{ row }">{{ operationError(row.error) }}</template></el-table-column></el-table></section>
+</details>
 </template>

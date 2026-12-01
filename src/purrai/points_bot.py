@@ -1,5 +1,6 @@
 """Legacy command aliases come from editable points policy, never ad-matching code."""
 import html
+from functools import partial
 
 from aiogram.exceptions import TelegramBadRequest
 from sqlalchemy import func, select
@@ -16,6 +17,7 @@ from purrai.models import Action, ArchivedMessage, Group, PointsAccount, PointsC
 from purrai.points_policy import get_policy
 from purrai.points_rewards import claim_packet, create_packet, earn, user_account
 from purrai.points_commands import adjust_from_reply, lookup_from_reply
+from purrai.telegram import is_present
 
 
 def command(text, policy):
@@ -47,13 +49,25 @@ async def resolved_command(session, group_id, text, policy):
     return command(text, policy)
 
 
-async def ranking(session, group_id, page=1):
-    query = select(PointsAccount).where(PointsAccount.group_id == group_id,
+async def ranking(session, group_id, page=1, *, call):
+    query = select(PointsAccount.user_id, PointsAccount.display_name, PointsAccount.balance).where(
+        PointsAccount.group_id == group_id,
         PointsAccount.user_id.is_not(None), PointsAccount.balance > 0)
-    total = await session.scalar(select(func.count()).select_from(query.subquery()))
-    page = max(1, min(page, max(1, (total + 19) // 20)))
-    rows = await session.scalars(query.order_by(PointsAccount.balance.desc(), PointsAccount.created_at, PointsAccount.id)
-                                .offset((page - 1) * 20).limit(20))
+    accounts = (await session.execute(query.order_by(
+        PointsAccount.balance.desc(), PointsAccount.created_at, PointsAccount.id))).all()
+    page = max(1, page)
+    members = []
+    # Legacy accounts can lack local membership history. Verify Telegram before
+    # counting positions, stopping after one extra member for the next button.
+    for account in accounts:
+        member = await call("get_chat_member", chat_id=group_id, user_id=account.user_id)
+        if is_present(member):
+            members.append(account)
+            if len(members) > page * 20:
+                break
+    total = len(members)
+    page = min(page, max(1, (total + 19) // 20))
+    rows = members[(page - 1) * 20:page * 20]
     lines = ["积分榜"]
     for index, account in enumerate(rows, (page - 1) * 20 + 1):
         lines.append(f'{index}. <a href="tg://user?id={account.user_id}">{html.escape(account.display_name[:60])}</a>  {account.balance}')
@@ -119,7 +133,7 @@ class PointsBot:
             if len(parts) == 3 and parts[1] == "rank" and parts[2].isdecimal():
                 if not (await get_policy(session, group_id)).enabled:
                     return True
-                text, keyboard = await ranking(session, group_id, int(parts[2]))
+                text, keyboard = await ranking(session, group_id, int(parts[2]), call=self.tg.call)
                 try:
                     await self.tg.call("edit_message_text", chat_id=group_id, message_id=message["message_id"],
                                        text=text, parse_mode="HTML", reply_markup=keyboard)
@@ -219,7 +233,7 @@ async def process_message(call, session, action, group):
             elif kind == "lookup":
                 reply = await lookup_from_reply(session, action, group, arguments)
             elif kind == "ranking":
-                reply, keyboard = await ranking(session, group.id)
+                reply, keyboard = await ranking(session, group.id, call=partial(call, session, action))
             elif kind == "balance":
                 account = await user_account(session, group.id, message["from"])
                 ahead = await session.scalar(select(func.count()).select_from(PointsAccount).where(

@@ -83,7 +83,7 @@ async def test_legacy_queued_unban_is_cancelled_after_rejoin(env):
         assert (await session.get(Member, (-1001, 42))).owned_restriction["source_action"] == "new-ban"
 
 
-async def test_pending_member_unban_cannot_clear_a_later_ban_in_the_same_join(env):
+async def test_manual_member_unban_clears_current_ban_after_ownership_changes(env):
     settings, db, tg, service = env
     until = int(now() + 600)
     async with db.transaction() as session:
@@ -95,10 +95,24 @@ async def test_pending_member_unban_cannot_clear_a_later_ban_in_the_same_join(en
         member.owned_restriction = {"kind": "ban", "source_action": "second-ban", "until_date": until}
     tg.members[(-1001, 42)] = {"status": "kicked", "until_date": until}
     await drain(service)
-    assert not tg.calls
+    assert tg.members[(-1001, 42)]["status"] == "left"
+    assert any(method == "unban_chat_member" and args["only_if_banned"] for method, args in tg.calls)
     async with db.sessions() as session:
-        assert (await session.get(Action, task["id"])).state == "cancelled"
-        assert (await session.get(Member, (-1001, 42))).owned_restriction["source_action"] == "second-ban"
+        assert (await session.get(Action, task["id"])).state == "succeeded"
+        assert (await session.get(Member, (-1001, 42))).owned_restriction is None
+
+
+async def test_new_admin_ban_supersedes_pending_manual_unban(env):
+    settings, db, tg, service = env
+    admin = Management(db, tg, service, settings)
+    old = await admin.member_action(1, -1001, 42, "unban", "old-current-unban")
+    latest = await admin.member_action(1, -1001, 42, "ban", "new-current-ban")
+    await drain(service)
+    assert tg.members[(-1001, 42)]["status"] == "kicked"
+    assert not any(method == "unban_chat_member" for method, _ in tg.calls)
+    async with db.sessions() as session:
+        assert (await session.get(Action, old["id"])).state == "cancelled"
+        assert (await session.get(Action, latest["id"])).state == "succeeded"
 
 
 @pytest.mark.parametrize("url", ["http://[", "https://example..com", "http://\uff0f", "https://t.me\uff0fjoinchat/abc"])

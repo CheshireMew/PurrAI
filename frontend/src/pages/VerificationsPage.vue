@@ -8,7 +8,7 @@ import { useLatestRequest } from '../composables/useLatestRequest'
 import { api, label, time } from '../api'
 import { useWorkspace } from '../workspace'
 import { useRefresh } from '../composables/useRefresh'
-import { statusTone } from '../presentation'
+import { operationError, statusTone } from '../presentation'
 import BatchReleaseDialog from '../components/BatchReleaseDialog.vue'
 import DateRangeFilter from '../components/DateRangeFilter.vue'
 import { actionContext } from '../actionContext'
@@ -88,9 +88,8 @@ useRefresh(load, () => props.refreshKey, () => !busy.value, backgroundLoad)
 <el-table-column label="截止时间" min-width="170">
 <template #default="{ row }">{{ time(row.deadline) }}</template>
 </el-table-column>
-<el-table-column prop="attempts" label="错误次数" width="90"/>
 <el-table-column label="处理说明" min-width="180">
-<template #default="{ row }">{{ catalog!.failure_actions[row.failure_action] || row.failure_action }}<div>{{ row.error }}</div>
+<template #default="{ row }">{{ catalog!.failure_actions[row.failure_action] || row.failure_action }}<div>{{ operationError(row.error) }}</div>
 </template>
 </el-table-column>
 <el-table-column label="操作" width="180" fixed="right">
@@ -105,11 +104,8 @@ useRefresh(load, () => props.refreshKey, () => !busy.value, backgroundLoad)
 </el-table>
 <el-pagination v-model:current-page="pagination" :page-size="20" :total="total" layout="prev, pager, next, total" @current-change="load"/>
 </section>
-<section class="panel">
-<div class="panel-title">
-<h2>最近的人工操作</h2>
-<span class="muted">保留操作者、原因与实际执行结果</span>
-</div>
+<details class="panel">
+<summary>最近的人工操作</summary>
 <el-table :data="history" empty-text="暂无人工操作">
 <el-table-column label="时间" min-width="160">
 <template #default="{ row }">{{ time(row.created_at) }}</template>
@@ -122,8 +118,8 @@ useRefresh(load, () => props.refreshKey, () => !busy.value, backgroundLoad)
 <el-table-column label="状态" width="130">
 <template #default="{ row }">{{ label(row.state) }}</template>
 </el-table-column>
-<el-table-column prop="error" label="处理说明" min-width="180"/>
+<el-table-column label="处理说明" min-width="180"><template #default="{ row }">{{ operationError(row.error) }}</template></el-table-column>
 </el-table>
-</section>
+</details>
 <BatchReleaseDialog :group-id="groupId" :selection="batchSelection" @close="batchSelection = null" @saved="load"/>
 </template>

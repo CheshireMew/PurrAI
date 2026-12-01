@@ -498,6 +498,28 @@ async def test_bot_reissue_ban_unban_and_other_bot_addressing(env, monkeypatch):
     assert telegram.members[(-1001, 42)]["status"] == "left"
 
 
+async def test_manual_unban_reply_command_succeeds_repeatedly_without_existing_restriction(env):
+    _, database, telegram, service = env
+    runtime = Runtime(database, telegram, service)
+    telegram.username = "PurrAITestBot"
+    telegram.members[(-1001, 42)] = {"status": "member"}
+    reply = message(710, "目标消息", 42)
+    reply["from"].update(is_bot=False, first_name="目标成员")
+    try:
+        for identifier in (711, 712):
+            await deliver(runtime, {"message": message(identifier, "/unban@PurrAITestBot", 1, reply_to_message=reply)})
+            await drain(service)
+        assert telegram.members[(-1001, 42)]["status"] == "member"
+        releases = [args for method, args in telegram.calls if method == "unban_chat_member"]
+        assert len(releases) == 2 and all(args["only_if_banned"] for args in releases)
+        async with database.sessions() as session:
+            tasks = (await session.scalars(select(Action).where(Action.kind == "unban"))).all()
+            assert len(tasks) == 2 and all(row.state == "succeeded" and not row.error for row in tasks)
+        assert sum("已完成" in text for text in texts(telegram)) == 2
+    finally:
+        await runtime.stop()
+
+
 async def test_failed_inbox_can_be_requeued_from_bot_system_panel(env):
     _, database, telegram, service = env
     runtime = Runtime(database, telegram, service)

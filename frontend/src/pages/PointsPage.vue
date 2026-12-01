@@ -180,8 +180,8 @@ useRefresh(load, () => props.refreshKey)
   <div class="points-cards">
     <article v-for="row in data.items" :key="row.id">
       <div class="points-card-heading"><strong>{{ row.rank }}. {{ row.display_name || '未显示昵称' }}</strong><b>{{ row.balance.toLocaleString() }} 分</b></div>
-      <p class="muted">{{ row.user_id || '待绑定身份' }}<span v-if="row.source_rank"> · 原排名 {{ row.source_rank }}</span></p>
-      <p>历史最高 {{ row.trust?.earned_points ?? 0 }} 分 · {{ trustLabels[row.trust?.level ?? 0] }}</p>
+      <p v-if="!row.user_id" class="muted">待绑定身份</p>
+      <p :title="`历史最高 ${row.trust?.earned_points ?? 0} 分`">{{ trustLabels[row.trust?.level ?? 0] }}</p>
       <p v-if="row.note" class="points-note">{{ row.note }}</p>
       <div><el-button text @click="showHistory(row)">流水</el-button><el-button text @click="edit('adjust', row)">增减</el-button><el-button text @click="edit('identity', row)">{{ row.user_id ? '身份' : '绑定' }}</el-button></div>
     </article>
@@ -191,17 +191,15 @@ useRefresh(load, () => props.refreshKey)
     <el-table-column prop="rank" label="排名" width="70"/>
     <el-table-column label="群友" min-width="210"><template #default="{ row }"><strong>{{ row.display_name || '未显示昵称' }}</strong><div v-if="row.note" class="muted points-note">{{ row.note }}</div></template></el-table-column>
     <el-table-column label="积分" width="110" align="right"><template #default="{ row }"><strong>{{ row.balance.toLocaleString() }}</strong></template></el-table-column>
-    <el-table-column label="历史积分与豁免" min-width="180"><template #default="{ row }">历史最高 {{ row.trust.earned_points }} 分<div>{{ trustLabels[row.trust.level] }}</div></template></el-table-column>
-    <el-table-column label="Telegram ID" min-width="150"><template #default="{ row }">{{ row.user_id || '待绑定' }}</template></el-table-column>
-    <el-table-column prop="source_rank" label="原排名" width="80"/>
+    <el-table-column label="审核" min-width="150"><template #default="{ row }"><span :title="`历史最高 ${row.trust.earned_points} 分`">{{ trustLabels[row.trust.level] }}</span><div v-if="!row.user_id" class="muted">待绑定身份</div></template></el-table-column>
     <el-table-column label="操作" width="235" fixed="right"><template #default="{ row }"><span class="points-actions"><el-button text @click="showHistory(row)">流水</el-button><el-button text @click="edit('adjust', row)">增减</el-button><el-button text @click="edit('identity', row)">{{ row.user_id ? '身份' : '绑定' }}</el-button></span></template></el-table-column>
   </el-table>
   <el-pagination v-if="loaded" v-model:current-page="page" :page-size="20" :total="data.total" layout="prev, pager, next, total" @current-change="load"/>
 </section>
-<section v-if="data.imports.length" class="panel">
-  <h2>迁入记录</h2>
-  <el-table :data="data.imports"><el-table-column prop="batch_key" label="批次" min-width="230"/><el-table-column prop="count" label="人数" width="80"/><el-table-column prop="total_points" label="积分" width="110"/><el-table-column label="迁入时间" min-width="180"><template #default="{ row }">{{ time(row.created_at) }}</template></el-table-column></el-table>
-</section>
+<details v-if="data.imports.length" class="panel">
+  <summary>迁入记录</summary>
+  <el-table :data="data.imports"><el-table-column prop="count" label="人数" width="80"/><el-table-column prop="total_points" label="积分" width="110"/><el-table-column label="迁入时间" min-width="180"><template #default="{ row }">{{ time(row.created_at) }}</template></el-table-column></el-table>
+</details>
 <el-dialog :model-value="!!mode" :title="mode === 'adjust' ? '增减积分' : mode === 'create' ? '新增积分账户' : '绑定或纠正身份'" class="form-dialog" width="min(540px, 94vw)" :before-close="closeAccount" :close-on-click-modal="false" :close-on-press-escape="!busy" :show-close="!busy" @close="mode = ''">
   <el-form label-position="top" @submit.prevent="save">
     <p v-if="selected">{{ selected.display_name || '未显示昵称' }} · 当前 {{ selected.balance }} 积分</p>

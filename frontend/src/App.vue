@@ -208,7 +208,7 @@ onUnmounted(() => { clearInterval(timer); stopNavigation(); window.removeEventLi
 </button>
 </nav>
 <div class="sidebar-bottom">
-<span class="account-avatar"><el-icon><UserIcon/></el-icon></span><div><strong>{{ me.root ? '超级管理员' : '群管理员' }}</strong><span>{{ me.id }}</span></div>
+<span class="account-avatar"><el-icon><UserIcon/></el-icon></span><strong>{{ me.root ? '超级管理员' : '群管理员' }}</strong>
 </div>
 </aside>
 <div class="main-area">

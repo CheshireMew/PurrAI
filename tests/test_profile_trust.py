@@ -11,6 +11,7 @@ from purrai.management import Management
 from purrai.models import Action, Group, Member, Rule, Verification, Whitelist, now
 from purrai.runtime import Runtime
 from purrai.service import Service, enqueue
+from purrai.telegram import ALL_PERMISSIONS, is_present
 from test_ad_filters import named
 from test_verification import fixed_challenge, latest
 
@@ -152,9 +153,90 @@ async def test_manual_unban_of_banned_member_whitelists_after_success(env):
         assert white.verification and white.moderation
 
 
-async def test_unban_on_pending_verification_releases_and_whitelists_idempotently(env, client, monkeypatch):
-    await fixed_challenge(env, monkeypatch)
+@pytest.mark.parametrize("current,history", [
+    ({"status": "restricted", "is_member": True, "can_send_messages": False, "until_date": 0}, False),
+    ({"status": "kicked", "until_date": 0}, False),
+    ({"status": "member"}, False),
+    ({"status": "left"}, False),
+    ({"status": "restricted", "is_member": True, "can_send_messages": False, "until_date": 0}, True),
+    ({"status": "kicked", "until_date": 0}, True),
+    ({"status": "restricted", "is_member": True, "can_send_messages": True, "can_send_photos": False}, True),
+])
+async def test_manual_unban_clears_current_restrictions_without_ownership(env, client, current, history):
     _, db, tg, svc = env
+    tg.members[(-1001, 42)] = dict(current)
+    if history:
+        async with db.transaction() as session:
+            session.add(Member(group_id=-1001, user_id=42, restriction_conflict=True,
+                owned_restriction={"kind": "ban", "source_action": "old-ban", "until_date": 123}))
+    body = {"action": "unban", "request_id": "release-current", "reason": "管理员明确解除当前限制"}
+    response = await client.post("/api/groups/-1001/members/42/actions", json=body)
+    assert response.status_code == 200, response.text
+    await drain(svc)
+    if current["status"] == "restricted":
+        changes = [args for method, args in tg.calls if method == "restrict_chat_member"]
+        assert len(changes) == 1
+        assert changes[0]["permissions"] == dict.fromkeys(ALL_PERMISSIONS, True)
+        assert changes[0]["until_date"] == 0 and changes[0]["use_independent_chat_permissions"]
+        assert tg.members[(-1001, 42)]["can_send_messages"]
+        assert tg.members[(-1001, 42)]["can_send_photos"]
+    else:
+        changes = [args for method, args in tg.calls if method == "unban_chat_member"]
+        assert len(changes) == 1 and changes[0]["only_if_banned"]
+        assert tg.members[(-1001, 42)]["status"] == ("left" if current["status"] == "kicked" else current["status"])
+    async with db.sessions() as session:
+        task = await session.get(Action, response.json()["id"])
+        assert task.state == "succeeded" and not task.error
+        member = await session.get(Member, (-1001, 42))
+        assert member.owned_restriction is None and not member.restriction_conflict
+        assert member.present is is_present(current)
+        white = await session.get(Whitelist, (-1001, 42))
+        assert white.verification and white.moderation
+    mutations = sum(method in ("restrict_chat_member", "unban_chat_member") for method, _ in tg.calls)
+    replay = await client.post("/api/groups/-1001/members/42/actions", json=body)
+    assert replay.status_code == 200 and replay.json()["id"] == response.json()["id"]
+    await drain(svc)
+    assert sum(method in ("restrict_chat_member", "unban_chat_member") for method, _ in tg.calls) == mutations
+
+
+@pytest.mark.parametrize("status,method", [("restricted", "restrict_chat_member"), ("kicked", "unban_chat_member")])
+async def test_manual_unban_recovers_lost_response_without_ownership(env, monkeypatch, status, method):
+    settings, db, tg, svc = env
+    tg.members[(-1001, 42)] = {"status": status, "is_member": status == "restricted", "until_date": 0}
+    task = await Management(db, tg, svc, settings).member_action(1, -1001, 42, "unban", "lost-current-release")
+    original, lost = tg.call, False
+
+    async def uncertain(operation, **kwargs):
+        nonlocal lost
+        result = await original(operation, **kwargs)
+        if operation == method and not lost:
+            lost = True
+            raise ConnectionError("response lost after release")
+        return result
+
+    monkeypatch.setattr(tg, "call", uncertain)
+    assert await svc.run_one_action()
+    async with db.transaction() as session:
+        action = await session.get(Action, task["id"])
+        assert action.state == "pending"
+        assert await session.get(Whitelist, (-1001, 42)) is None
+        action.available_at = 0
+    await drain(Service(db, tg, settings))
+    async with db.sessions() as session:
+        action = await session.get(Action, task["id"])
+        assert action.state == "succeeded" and not action.error
+        assert (await session.get(Whitelist, (-1001, 42))).moderation
+
+
+@pytest.mark.parametrize("failed", [False, True])
+async def test_unban_on_pending_verification_releases_and_whitelists_idempotently(env, client, monkeypatch, failed):
+    verification = await fixed_challenge(env, monkeypatch)
+    _, db, tg, svc = env
+    if failed:
+        async with db.transaction() as session:
+            current = await session.get(Verification, verification.id)
+            current.state, current.failure_action, current.error = "failed", "permanent_mute", "验证失败"
+            (await session.get(Member, (-1001, 42))).restriction_conflict = True
     body = {"action": "unban", "request_id": "unban-verification", "reason": "人工放行"}
     first = await client.post("/api/groups/-1001/members/42/actions", json=body)
     assert first.status_code == 200, first.text
@@ -162,7 +244,8 @@ async def test_unban_on_pending_verification_releases_and_whitelists_idempotentl
     replay = await client.post("/api/groups/-1001/members/42/actions", json=body)
     assert replay.status_code == 200 and replay.json()["id"] == first.json()["id"]
     assert tg.members[(-1001, 42)]["can_send_messages"]
-    assert (await latest(db)).state == "passed"
+    current = await latest(db)
+    assert current.state == "passed" and not current.failure_action and not current.error
     async with db.sessions() as session:
         assert (await session.get(Whitelist, (-1001, 42))).moderation
 

@@ -48,7 +48,9 @@ class FakeTelegram:
             }
         if method == "ban_chat_member":
             self.members[key] = {"status": "kicked", "until_date": kwargs["until_date"]}
-        if method == "unban_chat_member":
+        if method == "unban_chat_member" and (
+            not kwargs.get("only_if_banned") or self.members.get(key, {}).get("status") == "kicked"
+        ):
             self.members[key] = {"status": "left"}
         if method == "approve_chat_join_request":
             self.members[key] = {"status": "member"}

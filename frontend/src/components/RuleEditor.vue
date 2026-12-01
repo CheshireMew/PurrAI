@@ -127,10 +127,9 @@ async function inheritRule() {
 <el-form-item v-if="form.penalty === 'ai_confirmed_mute'" label="给 AI 的词义说明">
 <el-input v-model="form.meaning" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="说明可能的含义及正常用法。昵称或正文按检查范围命中后发送给 AI，仅供理解语境，不直接认定广告。"/>
 </el-form-item>
-<p v-if="form.penalty === 'ai_confirmed_mute'" class="muted">关键词本身不处罚。AI确认广告后，首次命中即删除消息并永久禁言。独立广告审核不受聊天参与和账号聊天冷却限制。谐音匹配可识别同音写法。</p>
-<p v-else-if="form.kind === 'block_emoji_pack'" class="muted">只检查消息正文、说明文字及贴纸中实际发送的表情来源，不检查昵称旁的状态表情。按所选处置直接处理，无需 AI；管理员及免自动处罚白名单沿用现有豁免。</p>
-<p v-else class="muted">只匹配你配置的词。昵称和正文按各自选择的处置执行。谐音匹配兼容简繁体、分隔符和汉字间夹入的字母数字。管理员手动解禁后自动加入本群白名单。</p>
-<el-form-item label="启用">
+<p v-if="form.penalty === 'ai_confirmed_mute'" class="muted">仅在 AI 确认广告后删除消息并永久禁言。</p>
+<p v-else-if="form.kind === 'block_emoji_pack'" class="muted">检查消息及贴纸使用的表情包，不检查昵称旁的状态表情。</p>
+<el-form-item label="使用这条规则">
 <el-switch v-model="form.enabled" aria-label="启用规则"/>
 </el-form-item>
 <el-alert v-if="form.kind === 'block_target'" title="推广目标命中按所选处置处理；明确举报引用仅删除消息。通用规则修改影响所有继承它的群。" type="info" :closable="false"/>

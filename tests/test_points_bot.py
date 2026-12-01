@@ -6,7 +6,7 @@ from aiogram.types import Message
 from sqlalchemy import func, select
 
 from conftest import drain, message
-from purrai.models import Action, PointsAccount, PointsClaim, PointsEntry, PointsPacket, now
+from purrai.models import Action, Member, PointsAccount, PointsClaim, PointsEntry, PointsPacket, now
 from purrai.points_bot import PointsBot
 from purrai.points_rewards import refund_expired
 from purrai.runtime import Runtime
@@ -113,6 +113,109 @@ async def test_real_events_signin_alias_query_rank_and_replay(client, env):
     assert any("当前有 10" in text for text in replies)
     assert any("积分榜" in text and "群友42" in text for text in replies)
     await runtime.stop()
+
+
+async def test_ranking_hides_departed_members_and_restores_rejoined_members(client, env):
+    _, db, tg, service = env
+    await configure(client, chat_points=0)
+    statuses = {
+        101: {"status": "left"},
+        102: {"status": "kicked"},
+        103: {"status": "restricted", "is_member": False},
+        104: {"status": "member"},
+        105: {"status": "administrator"},
+        106: {"status": "creator"},
+        107: {"status": "restricted", "is_member": True},
+    }
+    balances = {user_id: 1000 - user_id for user_id in statuses}
+    async with db.transaction() as session:
+        for user_id, status in statuses.items():
+            session.add(PointsAccount(group_id=-1001, source_key=f"user:{user_id}",
+                user_id=user_id, display_name=f"群友{user_id}", balance=balances[user_id]))
+            tg.members[(-1001, user_id)] = status
+        # Stale local history must neither retain a departed user nor hide a rejoin.
+        session.add(Member(group_id=-1001, user_id=101, present=True))
+        session.add(Member(group_id=-1001, user_id=104, present=False))
+    bot = PointsBot(db, tg)
+    for identifier, expected in [(160, [104, 105, 106, 107]), (161, [101, 105, 106, 107])]:
+        if identifier == 161:
+            tg.members[(-1001, 101)] = {"status": "member"}
+            tg.members[(-1001, 104)] = {"status": "left"}
+        assert await bot.observe(user_message(identifier, "积分排行"))
+        await drain(service)
+        reply = [args for method, args in tg.calls if method == "send_message"][-1]
+        assert reply["text"].splitlines() == ["积分榜", *[
+            f'{index}. <a href="tg://user?id={user_id}">群友{user_id}</a>  {balances[user_id]}'
+            for index, user_id in enumerate(expected, 1)]]
+        assert reply["reply_markup"] == {"inline_keyboard": []}
+    async with db.sessions() as session:
+        assert dict((await session.execute(select(PointsAccount.user_id, PointsAccount.balance))).all()) == balances
+
+
+async def test_ranking_pages_fill_after_departures_and_stale_page_returns_to_last_page(client, env):
+    _, db, tg, service = env
+    await configure(client, chat_points=0)
+    departed = {100, 102, 118, 120, 125, 138, 142}
+    present = [user_id for user_id in range(100, 145) if user_id not in departed]
+    async with db.transaction() as session:
+        for user_id in range(100, 145):
+            session.add(PointsAccount(group_id=-1001, source_key=f"user:{user_id}",
+                user_id=user_id, display_name=f"群友{user_id}", balance=1000 - user_id))
+            tg.members[(-1001, user_id)] = {"status": "left" if user_id in departed else "member"}
+    bot = PointsBot(db, tg)
+    query = {"id": "ranking-page", "data": "pts:rank:2", "from": {"id": 42},
+             "message": {"message_id": 99, "chat": {"id": -1001}}}
+
+    def expected_lines(users, start):
+        return ["积分榜", *[
+            f'{index}. <a href="tg://user?id={user_id}">群友{user_id}</a>  {1000 - user_id}'
+            for index, user_id in enumerate(users, start)]]
+
+    try:
+        assert await bot.observe(user_message(162, "积分排行"))
+        await drain(service)
+        first = [args for method, args in tg.calls if method == "send_message"][-1]
+        assert first["text"].splitlines() == expected_lines(present[:20], 1)
+        assert first["reply_markup"] == {"inline_keyboard": [[{"text": "下一页", "callback_data": "pts:rank:2"}]]}
+        assert await bot.callback(query)
+        second = [args for method, args in tg.calls if method == "edit_message_text"][-1]
+        assert second["text"].splitlines() == expected_lines(present[20:], 21)
+        assert second["reply_markup"] == {"inline_keyboard": [[{"text": "上一页", "callback_data": "pts:rank:1"}]]}
+
+        for user_id in present[:18]:
+            tg.members[(-1001, user_id)] = {"status": "left"}
+        assert await bot.callback(query)
+        shortened = [args for method, args in tg.calls if method == "edit_message_text"][-1]
+        assert shortened["text"].splitlines() == expected_lines(present[18:], 1)
+        assert shortened["reply_markup"] == {"inline_keyboard": []}
+
+        for user_id in present[18:]:
+            tg.members[(-1001, user_id)] = {"status": "left"}
+        assert await bot.callback(query)
+        empty = [args for method, args in tg.calls if method == "edit_message_text"][-1]
+        assert empty["text"] == "积分榜\n还没有积分，先来签到吧。"
+        assert empty["reply_markup"] == {"inline_keyboard": []}
+    finally:
+        await bot.close()
+
+
+async def test_ranking_membership_lookup_failure_retries_without_publishing_partial_page(client, env):
+    _, db, tg, service = env
+    await configure(client, chat_points=0)
+    async with db.transaction() as session:
+        session.add(PointsAccount(group_id=-1001, source_key="user:101",
+            user_id=101, display_name="群友101", balance=100))
+    tg.fail["get_chat_member"] = 1
+    assert await PointsBot(db, tg).observe(user_message(163, "积分排行"))
+    await drain(service)
+    assert not any(method == "send_message" and args.get("text", "").startswith("积分榜")
+                   for method, args in tg.calls)
+    async with db.sessions() as session:
+        action = await session.scalar(select(Action).where(Action.dedupe_key == "points:-1001:163"))
+        assert action.state == "pending" and "reply" not in action.payload
+    await flush(service, db)
+    assert any(method == "send_message" and "群友101" in args.get("text", "") for method, args in tg.calls)
+    assert await balance(db, 101) == 100
 
 
 async def test_configurable_commands_replace_disable_without_reseed(client, env):
