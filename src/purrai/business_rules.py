@@ -96,7 +96,7 @@ class BusinessEngine:
     def context(self, text, *, source_titles=(), direct=False, urls=(), metrics=None):
         return Context(self, {"text": text, "source_titles": source_titles, "direct": direct, "urls": urls,
             "text_length": sum(not char.isspace() for char in text),
-            "custom_emoji_count": 0, "custom_emoji_percent": 0, **(metrics or {})})
+            "custom_emoji_count": 0, "custom_emoji_percent": 0, "has_document": False, **(metrics or {})})
 
     def view(self, identifier, text):
         return self.context(text).field(identifier)

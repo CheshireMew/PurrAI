@@ -124,8 +124,9 @@ async def test_reply_recovery_work_is_linear_and_drains_tail(env, record_propert
             for turn in turns:
                 saved = json.loads(turn.response)
                 turn.response = json.dumps({**saved, "source_ids": [99999]})
-            task = await enqueue(session, "delete", "shared-deleted-source", -1001, payload={"message_id": 99999})
-            task.state = "succeeded"
+                task = await enqueue(session, "delete", f"deleted-request:{turn.message_id}", -1001,
+                                     payload={"message_id": turn.message_id})
+                task.state = "succeeded"
         statements = []
 
         def record(*args):
@@ -139,7 +140,7 @@ async def test_reply_recovery_work_is_linear_and_drains_tail(env, record_propert
         counts.append(len(statements))
         completed = count
     assert counts[1] <= counts[0] * 2.7, counts
-    # Each turn may read its sources/legacy receipt, reconcile one delete and
+    # Each turn may read its direct target/legacy receipt, reconcile one delete and
     # record its outcome. The bound includes fresh writes and batch overhead.
     assert all(total <= size * 12 + 20 for size, total in zip((10, 20, 105), counts)), counts
     record_property("recovery_sql_10_20_105", counts)

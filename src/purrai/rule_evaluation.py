@@ -17,7 +17,7 @@ from purrai.message_identity import message_sender
 from purrai.solicitation_rules import contact_should_block
 from purrai.sender_profile import attach, biography
 from purrai.points_trust import member_trust
-from purrai.message_parts import message_entities
+from purrai.message_parts import has_document, message_entities
 
 
 @dataclass
@@ -43,10 +43,11 @@ def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exemp
     from purrai.message_emoji import metrics
     text, urls = message_content(message)
     sender = message_sender(message)
+    message_metrics = {**metrics(message), "has_document": has_document(message)}
     args = dict(sender_name=sender_name(sender, include_username=True),
                 sender_bio=biography(message),
                 contact=contact_should_block(message, settings, rules), source_titles=source_titles(message),
-                inline_buttons=has_inline_buttons(message), message_emoji_packs=emoji_packs, message_metrics=metrics(message))
+                inline_buttons=has_inline_buttons(message), message_emoji_packs=emoji_packs, message_metrics=message_metrics)
     profile = assess(text, urls, rules, settings, **args)
     args.update(forwarded=bool(message.get("forward_origin") or message.get("forward_date")
                               or message.get("forward_from") or message.get("forward_from_chat")

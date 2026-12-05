@@ -1,8 +1,8 @@
-"""Durable reply receipts and retraction when a source deletion is confirmed."""
+"""Durable reply receipts and retraction when the direct target is deleted."""
 
 import json
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import func, or_, select
 
 from purrai.models import Action, ArchivedMessage, ChatMessage, ChatTurn, now
 
@@ -39,18 +39,12 @@ async def source_deleted(session, group_id, message_id):
 
 
 async def retract_replies(session, group_id, message_id):
-    sources = func.json_each(case((func.json_valid(ChatTurn.response), ChatTurn.response), else_="{}"),
-                             "$.source_ids").table_valued("value")
     turns = (await session.scalars(select(ChatTurn).where(
         ChatTurn.group_id == group_id, ChatTurn.sent_message_id.is_not(None),
         ChatTurn.created_at >= now() - RECEIPT_RETENTION,
-        or_(ChatTurn.message_id == message_id,
-            select(sources.c.value).where(sources.c.value == message_id).correlate(ChatTurn).exists()),
+        ChatTurn.message_id == message_id,
     ))).all()
     for turn in turns:
-        saved = receipt(turn)
-        if turn.message_id != message_id and message_id not in saved.get("source_ids", []):
-            continue
         await retract_turn(session, turn)
 
 
@@ -66,9 +60,15 @@ async def retract_turn(session, turn):
         ChatMessage.reply_to_id == turn.message_id,
     )))
     for identifier in sorted(identifiers):
-        await enqueue(session, "delete", f"cleanup:chat-reply:{turn.group_id}:{identifier}", turn.group_id,
-                      payload={"message_id": identifier, "chat_turn_id": turn.id}, priority=0,
-                      reason="原消息已确认删除，同步撤回机器人回复")
+        action = await enqueue(session, "delete", f"cleanup:chat-reply:{turn.group_id}:{identifier}", turn.group_id,
+                               payload={"message_id": identifier, "chat_turn_id": turn.id}, priority=0,
+                               reason="原消息已确认删除，同步撤回机器人回复")
+        if action.state == "cancelled":
+            # A legacy indirect retraction may have been cancelled before the
+            # direct target was deleted. Its receipt can now be used again.
+            from purrai.deletion_tracking import track_deletion
+            action.state, action.error, action.available_at, action.attempts = "pending", "", now(), 0
+            await track_deletion(session, action)
     turn.state, turn.error = "retracting", "原消息已删除，正在撤回已发送回复"
     saved["sent_message_ids"] = sorted(identifiers)
     turn.response = json.dumps(saved)
@@ -77,10 +77,21 @@ async def retract_turn(session, turn):
 
 
 async def retract_if_deleted(session, turn):
-    for identifier in set(receipt(turn).get("source_ids", [])) | {turn.message_id}:
-        if await source_deleted(session, turn.group_id, identifier):
-            await retract_turn(session, turn)
-            return True
+    # Old receipts can contain the message quoted by the person we replied to.
+    # That earlier quote is context, not the target of our own Telegram reply.
+    if await source_deleted(session, turn.group_id, turn.message_id):
+        await retract_turn(session, turn)
+        return True
+    return False
+
+
+async def prepare_retraction(session, action):
+    turn = await session.get(ChatTurn, action.payload["chat_turn_id"])
+    if turn and turn.group_id == action.group_id and await source_deleted(session, turn.group_id, turn.message_id):
+        return True
+    action.state, action.error = "cancelled", "直接被回复的消息未确认删除，取消关联撤回"
+    if turn and turn.group_id == action.group_id and turn.state in ("retracting", "retraction_failed"):
+        turn.state, turn.error = "done", ""
     return False
 
 
@@ -104,7 +115,7 @@ async def recover_retractions(db, batch_size=100):
 
 async def retraction_result(session, turn_id):
     turn = await session.get(ChatTurn, turn_id)
-    if not turn:
+    if not turn or turn.state not in ("retracting", "retracted", "retraction_failed"):
         return
     identifiers = receipt(turn).get("sent_message_ids", [])
     if not identifiers:
@@ -117,10 +128,10 @@ async def retraction_result(session, turn_id):
         turn.state, turn.error = "retraction_failed", "原消息已删除，部分回复撤回失败；请检查对应删除任务"
 
 
-async def remember_receipt(session, turn, message_id, source_ids, *, checkable_source_ids=()):
+async def remember_receipt(session, turn, message_id, *, checkable_source_ids=()):
     saved = receipt(turn)
     saved["sent_message_ids"] = sorted(set(saved.get("sent_message_ids", [])) | {message_id})
-    saved["source_ids"] = sorted(set(saved.get("source_ids", [])) | set(source_ids) | {turn.message_id})
+    saved["source_ids"] = [turn.message_id]
     saved["checkable_source_ids"] = sorted(set(saved.get("checkable_source_ids", [])) | set(checkable_source_ids))
     turn.response = json.dumps(saved)
     await retract_if_deleted(session, turn)

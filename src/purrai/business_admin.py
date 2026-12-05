@@ -85,6 +85,8 @@ class BusinessAdministration:
                    "chat": {"id": group.id, "type": "supergroup"}}
         if body.contact:
             message["contact"] = {"first_name": body.contact_name}
+        if body.has_document:
+            message["document"] = {"file_id": "preview", "file_unique_id": "preview"}
         if body.source_title:
             message["forward_origin"] = {"chat": {"type": "channel", "title": body.source_title}}
         bot_username = getattr(self.context.tg, "username", "")

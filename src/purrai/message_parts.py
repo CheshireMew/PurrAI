@@ -99,10 +99,8 @@ def authored_buttons(message):
             yield from (button for button in buttons if isinstance(button, dict))
 
 
-def message_media(message):
-    for field in MEDIA_FIELDS:
-        if isinstance(message.get(field), dict):
-            yield message[field]
+def media_containers(message):
+    yield message
     poll = message.get("poll") or {}
     containers = [poll.get("media"), poll.get("explanation_media")]
     containers += [option.get("media") for option in poll.get("options", []) if isinstance(option, dict)]
@@ -110,11 +108,21 @@ def message_media(message):
     containers += (message.get("paid_media") or {}).get("paid_media", [])
     game = message.get("game") or {}
     containers.append(game)
-    for container in containers:
-        if isinstance(container, dict):
-            for field in MEDIA_FIELDS:
-                if isinstance(container.get(field), dict):
-                    yield container[field]
+    yield from (container for container in containers if isinstance(container, dict))
+
+
+def message_media(message):
+    for container in media_containers(message):
+        for field in MEDIA_FIELDS:
+            if isinstance(container.get(field), dict):
+                yield container[field]
+
+
+def has_document(message):
+    # Telegram repeats animation metadata in document for backward compatibility.
+    # That alias belongs to the animation, not a separately uploaded general file.
+    return any(isinstance(container.get("document"), dict) and not container.get("animation")
+               for container in media_containers(message))
 
 
 def content_parts(message):

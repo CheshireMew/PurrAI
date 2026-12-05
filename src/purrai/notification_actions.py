@@ -27,6 +27,10 @@ class NotificationActions:
         return await send_notice(self.action_call, session, action)
 
     async def delete_action_message(self, session, action):
+        if action.dedupe_key.startswith("cleanup:chat-reply:"):
+            from purrai.chat_retraction import prepare_retraction
+            if not await prepare_retraction(session, action):
+                return
         try:
             await self.action_call(
                 session,

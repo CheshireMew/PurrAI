@@ -6,6 +6,10 @@ const model = defineModel<Expression>({ required: true })
 defineProps<{ document: BusinessDocument }>()
 function change(op: string) { model.value = expression(op) }
 function changeField(value: string) {
+  if (model.value.op === 'equals') {
+    if (value === 'has_document' && typeof model.value.value !== 'boolean') model.value.value = false
+    else if (model.value.input === 'has_document' && value !== 'has_document') model.value.value = ''
+  }
   model.value.input = value
   if (model.value.op === 'each') {
     if (value === 'source_titles') delete model.value.split
@@ -24,10 +28,10 @@ function changeField(value: string) {
 <ConditionEditor v-else-if="model.op === 'not'" v-model="model.item" :document="document"/>
 <template v-else-if="model.op === 'ref'">
   <el-select v-model="model.ref" aria-label="引用的公共条件"><el-option v-for="item in document.conditions" :key="item.id" :value="item.id" :label="item.title"/></el-select>
-  <el-select :model-value="model.input || ''" aria-label="引用条件使用的文本" @change="$event ? model.input = $event : delete model.input"><el-option value="" label="保持当前文本"/><el-option v-for="field in textFields(document).filter(item => !['source_titles', 'direct', '$start'].includes(item.id))" :key="field.id" :value="field.id" :label="field.title"/></el-select>
+  <el-select :model-value="model.input || ''" aria-label="引用条件使用的文本" @change="$event ? model.input = $event : delete model.input"><el-option value="" label="保持当前文本"/><el-option v-for="field in textFields(document).filter(item => !['source_titles', 'direct', 'has_document', '$start'].includes(item.id))" :key="field.id" :value="field.id" :label="field.title"/></el-select>
 </template>
 <template v-else-if="model.op !== 'always'">
-  <el-select :model-value="model.input" aria-label="检查的字段" @change="changeField"><el-option v-for="field in model.op === 'range' ? numericFields : textFields(document)" :key="field.id" :value="field.id" :label="field.title"/></el-select>
+  <el-select :model-value="model.input" aria-label="检查的字段" @change="changeField"><el-option v-for="field in model.op === 'range' ? numericFields : textFields(document).filter(item => item.id !== 'has_document' || ['truthy', 'empty', 'equals'].includes(model.op))" :key="field.id" :value="field.id" :label="field.title"/></el-select>
   <template v-if="model.op === 'range'">
     <el-checkbox :model-value="model.minimum !== undefined" @change="$event ? model.minimum = 0 : delete model.minimum">设置下限</el-checkbox>
     <el-input-number v-if="model.minimum !== undefined" v-model="model.minimum" aria-label="数值下限"/>
@@ -45,7 +49,7 @@ function changeField(value: string) {
     <TextStepsEditor v-model="model.steps"/>
     <ConditionEditor v-model="model.condition" :document="document"/>
   </template>
-  <template v-if="model.op === 'equals'"><el-input-number v-if="typeof model.value === 'number'" v-model="model.value" aria-label="相等比较值"/><el-input v-else v-model="model.value" aria-label="相等比较值"/></template>
+  <template v-if="model.op === 'equals'"><el-switch v-if="model.input === 'has_document'" :model-value="model.value === true" aria-label="是否附带文件" @change="model.value = $event"/><el-input-number v-else-if="typeof model.value === 'number'" v-model="model.value" aria-label="相等比较值"/><el-input v-else v-model="model.value" aria-label="相等比较值"/></template>
 </template>
 </div>
 </template>

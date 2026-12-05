@@ -24,6 +24,7 @@ class BusinessPreviewInput(BusinessDocumentInput):
     sender_name: str = Field(default="", max_length=500)
     source_title: str = Field(default="", max_length=500)
     contact: bool = False
+    has_document: bool = False
     contact_name: str = Field(default="", max_length=250)
     direct: bool = False
     entities: list[dict] = Field(default_factory=list, max_length=4096)

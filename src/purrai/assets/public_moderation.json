@@ -3313,7 +3313,7 @@
       },
       {
         "id": "message_structure",
-        "title": "消息表情数量与占比",
+        "title": "消息结构规则",
         "enabled": true,
         "first_match": true,
         "before": [],
@@ -3343,6 +3343,18 @@
                   "minimum": 80
                 }
               ]
+            }
+          },
+          {
+            "id": "uploaded_document",
+            "title": "禁止上传文件",
+            "enabled": true,
+            "action": "mute",
+            "reason": "发送文件：群内禁止上传文件，删除消息并永久禁言",
+            "advertiser_cooldown": false,
+            "condition": {
+              "op": "truthy",
+              "input": "has_document"
             }
           }
         ]

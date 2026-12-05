@@ -1,4 +1,4 @@
-"""Confirmed source deletion retracts every known reply, including partial sends."""
+"""Deleting the direct target retracts its replies without crossing a follow-up."""
 
 import json
 
@@ -28,6 +28,98 @@ async def confirm_absent(chat, identifier=1):
 async def cleanup(service):
     while await service.run_one_cleanup():
         pass
+
+
+async def greeting_and_followup(chat, model):
+    await cache(chat)
+    model.result = ChatReply("你好呀，欢迎欢迎～", "😸")
+    await chat.observe(message(1, "柴郡喵，大家好呀"))
+    assert await chat.run_one()
+    model.result = ChatReply("我已经挥手打招呼啦。")
+    await chat.observe(message(2, "你礼貌吗？", user_id=43, reply_to_message={
+        "message_id": 102, "from": {"id": chat.tg.user_id, "is_bot": True},
+    }))
+    assert await chat.run_one()
+
+
+@pytest.mark.parametrize("archive_enabled", [False, True])
+@pytest.mark.parametrize("trigger", ["deletion", "recovery"])
+async def test_deleting_greeting_preserves_reply_to_another_person_even_with_legacy_sources(env, archive_enabled, trigger):
+    chat, model = await configured(env, archive_enabled=archive_enabled)
+    await greeting_and_followup(chat, model)
+    async with chat.db.transaction() as session:
+        turn = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 2))
+        saved = json.loads(turn.response)
+        assert saved["source_ids"] == [2]
+        turn.response = json.dumps({**saved, "source_ids": [2, 102]})
+        if trigger == "recovery":
+            action = await enqueue(session, "delete", "legacy-deleted-greeting", -1001,
+                                   payload={"message_id": 1, "already_absent": True})
+            action.state = "succeeded"
+    if trigger == "deletion":
+        await confirm_absent(chat)
+    await GroupChat(chat.db, chat.tg, chat.settings, model=model).recover()
+    await cleanup(env[3])
+    await chat.recover()
+    await cleanup(env[3])
+    assert [kw["message_id"] for method, kw in chat.tg.calls if method == "delete_message"] == [101, 102]
+    async with chat.db.sessions() as session:
+        turns = (await session.scalars(select(ChatTurn).order_by(ChatTurn.message_id))).all()
+        assert [turn.state for turn in turns] == ["retracted", "done"]
+    await confirm_absent(chat, 2)
+    await cleanup(env[3])
+    assert [kw["message_id"] for method, kw in chat.tg.calls if method == "delete_message"] == [101, 102, 103]
+    async with chat.db.sessions() as session:
+        assert await session.scalar(select(ChatTurn.state).where(ChatTurn.message_id == 2)) == "retracted"
+    assert len(model.calls) == 2
+
+
+async def test_quoted_sticker_disappearing_before_followup_receipt_does_not_retract_it(env):
+    chat, model = await configured(env)
+    original = chat.tg.call
+
+    async def telegram(method, **kwargs):
+        result = await original(method, **kwargs)
+        if method == "send_message" and result["message_id"] == 103:
+            await confirm_absent(chat, 102)
+        return result
+
+    chat.tg.call = telegram
+    await greeting_and_followup(chat, model)
+    await cleanup(env[3])
+    await chat.recover()
+    assert not await env[3].run_one_cleanup()
+    assert not any(method == "delete_message" for method, _ in chat.tg.calls)
+    async with chat.db.sessions() as session:
+        turn = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 2))
+        assert turn.state == "done" and json.loads(turn.response)["source_ids"] == [2]
+
+
+async def test_legacy_queued_indirect_retraction_is_cancelled_but_direct_deletion_can_reuse_it(env):
+    chat, model = await configured(env)
+    await greeting_and_followup(chat, model)
+    async with chat.db.transaction() as session:
+        turn = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 2))
+        saved = json.loads(turn.response)
+        turn.response = json.dumps({**saved, "source_ids": [2, 102]})
+        turn.state, turn.error = "retracting", "原消息已删除，正在撤回已发送回复"
+        action = await enqueue(session, "delete", "cleanup:chat-reply:-1001:103", -1001,
+                               payload={"message_id": 103, "chat_turn_id": turn.id}, priority=0)
+        identifier = action.id
+    await confirm_absent(chat)
+    await chat.recover()
+    await cleanup(env[3])
+    assert [kw["message_id"] for method, kw in chat.tg.calls if method == "delete_message"] == [101, 102]
+    async with chat.db.sessions() as session:
+        action = await session.get(Action, identifier)
+        assert action.state == "cancelled" and "直接被回复的消息未确认删除" in action.error
+        assert await session.scalar(select(ChatTurn.state).where(ChatTurn.message_id == 2)) == "done"
+    await confirm_absent(chat, 2)
+    await cleanup(env[3])
+    assert [kw["message_id"] for method, kw in chat.tg.calls if method == "delete_message"] == [101, 102, 103]
+    async with chat.db.sessions() as session:
+        assert (await session.get(Action, identifier)).state == "succeeded"
+        assert await session.scalar(select(ChatTurn.state).where(ChatTurn.message_id == 2)) == "retracted"
 
 
 @pytest.mark.parametrize("archive_enabled", [False, True])
@@ -246,12 +338,15 @@ async def test_deletion_fact_for_a_different_chat_does_not_retract_the_reply(env
     assert not await env[3].run_one_cleanup()
 
 
-async def test_deletion_of_a_referenced_channel_post_retracts_the_answer(env):
+async def test_deletion_of_a_referenced_channel_post_preserves_answer_until_direct_question_is_deleted(env):
     from test_chat_explicit_media import channel_post
 
     chat, _ = await configured(env)
     await chat.observe(message(1, "柴郡喵，怎么看？", reply_to_message=channel_post()))
     await chat.run_one()
     await confirm_absent(chat, 700)
+    await chat.recover()
+    assert not await env[3].run_one_cleanup()
+    await confirm_absent(chat)
     await cleanup(env[3])
     assert any(method == "delete_message" and kwargs["message_id"] == 101 for method, kwargs in chat.tg.calls)
