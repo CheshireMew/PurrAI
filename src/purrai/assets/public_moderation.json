@@ -140,6 +140,10 @@
       "enabled": false
     },
     {
+      "kind": "block_mention",
+      "value": "qiqi5023"
+    },
+    {
       "kind": "keyword",
       "value": "五大联赛足球红单",
       "mode": "compact",
@@ -152,6 +156,10 @@
       "mode": "compact",
       "penalty": "permanent_mute",
       "enabled": false
+    },
+    {
+      "kind": "block_mention",
+      "value": "wuqi213"
     },
     {
       "kind": "keyword",
@@ -195,6 +203,10 @@
       "mode": "compact",
       "penalty": "permanent_mute",
       "enabled": false
+    },
+    {
+      "kind": "block_mention",
+      "value": "BTCETH002"
     },
     {
       "kind": "keyword",
@@ -368,6 +380,24 @@
       "kind": "allow_domain",
       "value": "youtu.be",
       "enabled": false
+    },
+    {
+      "kind": "block_target",
+      "value": "account:kjfhhhhhhhhhhj",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xboshi1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:bitgetjianfeng",
+      "mode": "exact",
+      "penalty": "ban"
     },
     {
       "kind": "keyword",
@@ -934,6 +964,18 @@
       "penalty": "ai_confirmed_mute"
     },
     {
+      "kind": "block_target",
+      "value": "invite:aIOr8a4zxSBhNDNh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:fFJUe476yfs0ODcx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
       "kind": "keyword",
       "value": "网购",
       "mode": "pinyin",
@@ -946,6 +988,12 @@
       "mode": "pinyin"
     },
     {
+      "kind": "block_target",
+      "value": "invite:PpBOkG3XgmNhNmEx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
       "kind": "keyword",
       "value": "无定",
       "mode": "pinyin",
@@ -954,14 +1002,350 @@
       "penalty": "ai_confirmed_mute"
     },
     {
+      "kind": "block_target",
+      "value": "invite:oOOAFCWJt2hlMmEx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2sv31tLaoIk4OGU5",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QOrMN-H0lMs1Zjcx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
       "kind": "block_emoji_pack",
       "value": "zk7162629_1794146550_1_by_c777zt_bot",
       "mode": "exact",
       "penalty": "ban"
     },
     {
+      "kind": "block_target",
+      "value": "invite:Tzb8stYjBMlkMTkx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:eIZLHGRv43Y2OWI1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:4jS5aIglc740ODA5",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:lm667788",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yh184",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:qIWB30Cysro0YzY1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:OM2y4VAaJjU4N2M1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mxwell_token",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mxwellai_info",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:5OzEJrYBuf4wODZl",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:d-1lhajO25U0Zjk1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaogbaby",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaogbaby_bot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoggbaby",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xa3CNQ4wKZllZmMx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoruibbao",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoruibbd_bot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoruilio",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoyibabyi_bot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoyibbii",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoyibbo",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoyihhyy",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yibao669",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yibao669_bot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ojh0uYNeVQUyZjY0",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tingtbaby",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tingting0629",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tingting0629_bot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoxuebbo",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xuebaobaoa",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xuebaobaoobot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:fjdf18",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:D1AAdAWfZ5tjNjUx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:globalpaytg",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:fanji8888",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QlsdGhZmrphmNWE1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:beiming0001",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Gyn9yAkp8towY2Vh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:4UXkyMtDDX01YzA1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CP5qCnqyCFBlZTRh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:BNME34Q4ZIM1YWY9",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:jxfdc88988",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:o9gam1rEXsgyMGY0",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:RwVdQAkoRTw0Nzg1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:zNszznK9Gb44MDM1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:iyTTAUtQF2M1YTU1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Y-1vy5tSRBVmY2Ey",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:KCa28iE9v6VmYzIx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:VLWhPgc_suMwOTI0",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:R-809jJJiAZjNTRl",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
       "kind": "block_emoji_pack",
       "value": "t7162629_1793891465_by_c777zt_bot",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:3hrDPRJMfVc0Y2Jh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:B9OwBwfeAlAwNDU5",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:becF4sLIrIU3Mjk1",
       "mode": "exact",
       "penalty": "ban"
     },
@@ -974,11 +1358,3172 @@
       "penalty": "ai_confirmed_mute"
     },
     {
+      "kind": "block_target",
+      "value": "invite:4lv6W-48djk4NDdh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:aa5678",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:AYFQcLFVbUo5N2Zh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QZH1G1Bp4yI2YWNh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:DfkmWv8VlkwzMDBh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:SReLcztaNYc3MjAx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:qHkXEbZF7BIzMGRh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:PKtjyr23avZkYWEx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:JAq2bRo7tmo3MTJh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:tTdq1sYdCrNiZjVl",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
       "kind": "keyword",
       "value": "黄片",
       "mode": "pinyin",
       "scope": "either",
       "meaning": "通常指色情影片。可能被用作挑衅话术或吸引注意；只有本条发言有推广、招揽或引流依据时才算广告。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:SeuJIBFTnFFhMzhh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:EbAEFdgyn_AyNjQx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:OB_bmkzsguJlMDI8",
+      "mode": "exact",
+      "meaning": "维护者指定的私密群邀请链接，按现有推广目标黑名单处置",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:rr31jNT9UEAzNjBh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:B4gvyPsltbowODM5",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:8Z3TMo7eSBI3ZDhl",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:kqdi8qMTWKs1MjEx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xLMLCEKCHoMxZmNh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:mQsfFvuqowc5ZTgx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:x7YK5nHsETZiYzBh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:mqaCZCrK8qI4Zjhh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Dkc6O03RDBBkZDcx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ViyhxG712CkxNTYx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ivancryptotalk",
+      "mode": "exact",
+      "penalty": "permanent_mute"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:NxwDIRfE6d82OWMx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:t-HxLrOoH2dlMDQx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:U4YSujd6nSRmMTZh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:VcDbSuh38xM1MDcx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:jf0XU6XcdvpkNGU5",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:kX_I_JZsI28zNGZh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:jak132zXM0QxMjIx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:BgbeY1ybFnoyZmUx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:dpsSaKty8P5hMzEx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ZQZaLEJOXjo3MTE5",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:jX0KwFsuxmYzZDMx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:gjjSdLEnPs8zZThh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:BEFukEkfZVc0YjIx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:pJB2W0DXOf45MzFh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:PH4AUx0sOOQxMTg1",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Kmqqze07ATxlN2Mx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:wdiiVR2OFwI2YzFh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:vCK0PkoNvyphOWVh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:TZjpsUmuIe9iMzBh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2q7NfgC75M4wNzBh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Y_EyB4nkboxkYTNh",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:rz6jpipHN50zOTcx",
+      "mode": "exact",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:aaswed52",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:adzczm",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:aizhichon1_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:aizhichonkf_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:amq88888",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:amq88888bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:asfdsafwretew",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:b7449",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:benxishangmen9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:biechaowo778",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:bitgettwmagicc",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:bizhuan66",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:bj5t8l8c",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:bobandod",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:btc88888880",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:btcccgroup",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:btcethnb",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:bttj0xyr",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:c4979",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:caishenjc1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:caiy80008",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:chdf911",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:chws911",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:chws911bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:d7664",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:daczx127bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:dfjtqy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:dgfdghdsjbot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:dsahgdsfghdsvds",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:dsdtrx_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:f4979",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:f7443",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:fidjhdhddbot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:fionally",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:fucaineimu_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:g9792",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:guaibaby1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:guaibabybot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:gv44444",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:h6264",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:haituiku",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:haituiku_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hakakxo9464",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hco02",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hdhdjxhx54646",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hdzb888_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hhju666",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hong830",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:hong830bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:huahuabaobao1231",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:j9884",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:jeffutho",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:jia8833",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:jia8833bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:jjaik8",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:kuai",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:kunkunmk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:lhlpc",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:lili880022",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:lili880022bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:linlin038",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:milu765",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mmmbx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mmsaoa",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mmsaoa_888",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mmsaoa_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mumu008811",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:mumu88997",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:my1588888",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:n5969",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:naranaini",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ncs121314",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:niubizuidiao",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:nxdbvik2",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:okx1991",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:okx1991x",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:otrx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:pao66868",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:peiqimm",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:popoero",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:q5884",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:qmfmf",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:sghfdhah",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:shutiaoqf",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:stqunfa",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:sz58bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tcsy8",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tg153cu1h",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tg474",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tgpm01bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tiandihui69",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tnnnnk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tttt245",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tuillui",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tutubup",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:tyd777",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ubdb",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ubdbdq",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:uus132",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:vcc5269",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:vcc88968",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:vcc_mj3399",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:vccl10086",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:w25t23",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:w25t23bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:wanmeitiancaijiaoyiyuan",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:wepokeraipro",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:weyfgftgbbot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:winbtcwin",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:wpk_ai_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:wugerener",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:x8398",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xbd546",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xf91h",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaogbaobao",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaogbbaobot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaogjqrbot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xiaoyijjbot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xishg",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xl78ai",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xl78aibot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:xqgqlj",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yao231s1df",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yaode12990_bot",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ylylvb",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yrrrrn",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ys7d5534",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:yy67686",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:zblugz1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:zhuzhoushangmen_zhuzhoua",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "account:ziirm",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:-I7yksgTxtBmZWI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:-b6_i8UnXXhhMTBh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:09IA6qICSf82ZTEx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:0MJ9EdM1R7QzZTM1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:1BKqMYpQCZI5N2I1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:1jXw218IBUw4YzA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:1sPqklrdqoowODdi",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2EcMZV4cjdA5MjY1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2NJhA-Iug6c1Yjc6",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2TujTw6Cr2kzYTdl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2Va4t5nLkGJlZDQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2XDNDp9J0aIwOWRi",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2Xx-1ywXDg4wNTdl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2h4TT8lBhL82OGNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:2t65Y7PghPRmZDM0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:39ge213_i3E2Y2Zh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:3ICin43vtn5jNzMy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:3PQx9L8u4_E4OWE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:5DU8r-4bRdU3ZGIx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:5gg_1l_p4Kk4NTU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:6Bey2vwAoi44NjJl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:6CkyZRxI3wc3ZWVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:6lfbWX_QBF82YmIx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:7r6ixp1llJ5hYmU9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:8O8mMeux_tNhZjY0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:8_LpE6EmddJhOTY0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:97WyqvnibxgzYWFh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:98aCvR4Kw_tjYjI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:9Kn3iKctfRBlNjY9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:9ogityxPd_1kNzBl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:AO_pGpoGdiAwZmMx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:AdE7qf3f6gBiOWNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Agc0KopJR-RiOTA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Ajv9l-mgzu9kMzBh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:AxBH249IgIIzZjdh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:B-QR2IjutvZkMTY1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:C6Har06HGYRhM2M1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CCEu3MeZ5R5lOThl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CH8SWeXEZao2YTE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CgCna80X6_NkYjcx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CkrkidPD4udlZGY1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ClO6sm3Z6f4wZGNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CtIRWCgP6344OGFl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:CtnTX4K5UV44YmQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:DO1fMF6acMUzMTVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Djl7VQS16aRjODhh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:E0aNA_YJCzZhNDY9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:EGNzQKqUk7w3MjA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:EI0RixY--RlhNjA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:EO52S3US2ThmNTc1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Eccy-q2sSLY2NTM1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FNS6SOsL8z42YzNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FRUTQnQUD8c1MDY1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FVEirhYipFFiM2Y1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FY1RiNcbJkdhNDk1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FYXCMsxz4As3YjRk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FeJVMU2co-sxYWIy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FfEG2LyT7uQzNGZl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:FiCudCnhX2xhN2Ix",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Ghpp8xu7liVkZjIx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:H3lIUSNqa7gzYWQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:H5Nd29hJzIFhZGM1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HCiAK2WqXwFjMjEx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HE5KegQPu3U1NTA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HM1kFqpDTx5mZTE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HM3902V7nNs5MjA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HMFkgOCnN-AxYWE9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HTnKiepMNe04YzU0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:HbpKK8nxeyo3YTk8",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:IFMm0H_SWZBkMWNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:IHEEnGPIDP04NmIx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ITtmctXRR6llYjEy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:IVJGlBT16XA0ZjI9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:JHJBEj_lueRmMDc1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:JPLFAlSTRpc3MDE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:JaZp7QxRM4cwZDU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:JbcAjahocf8zYjVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:KblovxqqKKZiODM1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:KhY4fz6i_HJjNGVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:LXUnWSQ4i9c5ZGQx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:MbQsB8QyO1tlMjdl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:N19G0ONNrJRkMzY9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:NKlsxR6mB2UwYjgx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:NKoz4074RVozMmQ0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:NVlOyDiI7ms4ZmM1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Nh1Ln2x4_cM1MDA9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:O5GE_Ij_U4tlNmE9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:OAVSGd0WZhJjZDI0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:OFOoRoaQZks3OThl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:OpMAvxBSd95jZmM9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Ov8FNelmpHxkZDc5",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Ox2yAkbl-0Q2YTNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:P51EGI3_waQzOTQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:PBaH0EgpOIY1MjM8",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:PmFG3Ll5jeI4NzFh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QIDz_VDMxr05YWM9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QRn4Dvmxcdk1YjI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QU56YJJn_WY5ZGVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:QpQaMpGqtSs3YTQy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:R3W9zFgqa8VlMmE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:STh6xWakZsAyODI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:TPioT563Tf5iNzI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:TTbbG6G4JCQxODc0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:TldIz6Tkv542YTdi",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:TuMGgUVxExszMjFh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:UBzFhRs6_702NDQy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:UP3djhb5gCthZWVh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:UVn2mJ2H-ApjNzky",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:UlejFbB4z3E5YTg9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:VCoQdGLwX7xhNDc1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:VOIuTQC6oo5mNDBh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:VXq-IcLvh6c3NGQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:WhPw1Sr8nrg5MjVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:XHqRuURQq8gyMmE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:XPhMgo2VyBJhYjI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:XQZVTI93DLYxN2Zh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:XV3ZA-NbO-1mMzI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:XiXzZNSH2JxhMjE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:YDAJgS6kmupkNjM1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:YL4c7Hcz67xkODJl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:YT7g4GLq50w2NGJl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:YVs-VomuFXs4MzI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:YdgF0l5m2x81NmI0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:YuYwXRhrLUNjZDI1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Z8cREE6VWdxiNjYx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ZArSUHmlJlE5YTIy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ZS8A3z8DI2g4OGY6",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ZmuRXY4URI41NWU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ZueUS9wge7JhZmJl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:Zxo4CGNTeYNhNTU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ZzoRduLR0dUxMjE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:_-x0T5NzswU0OTE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:_bvaT35f3xlkZTE9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:a0Y-VsKvYKQxZDI9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:aEDb9zvhEQw1ZDZk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:aEdes4wMjyY5ZmVk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:aUlMjuzmGAMwZGI6",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:b6pygojn_IlkMmQ9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:bdCiupVSR482MWY1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:bfBbPLrJzA00OWQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:bsB-By9--lliZWVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:c3ptmV6kkUAxMWUy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ccBpGG1u0mYwMzc1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ccU9AbCiCfY1ZTgx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:cdl89ZEKBKtlZjU9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:d_KwV9Hk01owMmU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:dcZaky6TPDowYTcx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:dt2AOIp2iY9hZWVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:eM0bs7flOZthMjA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:eMgrs2GfH1JiNjc1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:eRYqp9FCQVE4YmUx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:eSrYdwKmRHo1OTNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:eT93kOwjAq8wZTk9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:egv6JILRa9NiMzAy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:f0JnPqfmLuJlNmU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:fzOX2xHTMaU0ZmFl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:gAkrDnZJ6EVjMDE1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:gWwky7QXYpQwYWY9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:geP-QeCDNM01Y2Zh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:gltNzLG2LIRjM2Vk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:h-q8DPCbyfQ3ODFl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:hCG482v9OVAwOGU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:hdQDw-ovlCUxZjg1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:iUWtWGzDF2BlMDQ0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:jm9Fs6yyj6Q0ZjUx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:k-VCvWvr9WhhNDI0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:kGdK0sHd3MQwNjg1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:kzuE-rimKd1mOTFh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:lYTo6j6OD5s0ZmU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:lyE1LmAwblgyOGI0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:mVHgsQs5aXxhZTFh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:m_QN4GLacJgxOTEx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:miB0bziqSRI1OTUx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:mqi169hHSKE5MjNh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:n8YeSdtmMQo2OTg5",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:nKDDMa-VoSw2MmU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:nYthbq16l2xiMzkx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:nqWRkDWUR0ZiY2Yx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:oDdwP8wWOoI2OWZl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:oV_HMVqOltw1YjA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:p-bRKXSlAqU1Yzll",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:pKUSVHRVrIU5OTg0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:qBzQ182glFlhZGJl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:qFTlrCcKmfgyOTMx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:qevccUOCznEyNDJl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:qvb15deObN81NzVh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:r29WLkqBWlc4ZTk1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:rAgSdzBEcjszYTJh",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:rz_bHnkZqLs4MDQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:slCd2c3VbD9jOWRl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:sx2_ziVdgsdhYzdl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ta5rkF_Bz2I4ZmFl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:toXH55CK-m8wMGIy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:uDsWyrraa5AxZTQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:v8Yg9l2aK143OGEy",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:v__NjTiY009lZWNk",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:v_qU8LimBrQwMzcx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:vxxXWIWuUYw0OTVl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:wYidx5VoNdEzMDdl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:wclDU6ZnEBI1NzY9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:wrpIWd0ceapmMGU0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:wxEkn1m7D_w4YTQ0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:x2oFp-12GQYwNzA1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xKJOIDd0BLVlMzAx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xKq-xLU0hP4wZGY0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xNB52wwaAxpmZjNl",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xp9-Tr0UGDFlOWYx",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:xrNd6tfy8fA5YTQ5",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:yQx5OajiDJoxZjE9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:ySAkPBbkC3QxYmU1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:yeP-yuDxH0g1ZmY8",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:yn57aOYSo-4zN2Ex",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:z00UF8utxuk3ZDY1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:zHFf9qQ3Naw2NjM0",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:zbCjXHOEHpE0ZGM9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:zd23Rh1LIUkxNjQ9",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "block_target",
+      "value": "invite:zeM2O95PIqViYjQ1",
+      "mode": "exact",
+      "meaning": "维护者要求：从2026-11-10至2026-12-10违规消息及简介核对出的广告推广目标；原文和来源保存在私有任务材料。",
+      "penalty": "ban"
+    },
+    {
+      "kind": "keyword",
+      "value": "代开",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "代开",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "增值",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "增值",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "进项",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "进项",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "发票",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "发票",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "盗刷",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "盗刷",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "跑付",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "跑付",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "号商",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "号商",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "收单",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "收单",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "洗资",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "洗资",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "负号",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "负号",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "网赌",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "网赌",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "群发",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "群发",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "刷量",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "刷量",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "收粉",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "收粉",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "色粉",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "色粉",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "代发",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "代发",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "出货",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "出货",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "包养",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "包养",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "伴游",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "伴游",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "约课",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "约课",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "课表",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "课表",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "上门",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "上门",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "打手",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "打手",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "盘口",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "盘口",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "杀庄",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "杀庄",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "社工库",
+      "mode": "pinyin",
+      "scope": "either",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "社工库",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "代刷",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "同城",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "批发",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
+      "penalty": "ai_confirmed_mute"
+    },
+    {
+      "kind": "keyword",
+      "value": "假钞",
+      "mode": "pinyin",
+      "scope": "bio",
+      "meaning": "短词根命中仅作为广告审核线索；AI确认广告后按配置处理。",
       "penalty": "ai_confirmed_mute"
     }
   ],

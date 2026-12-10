@@ -28,8 +28,9 @@ def install(connection):
 
 
 def export_public(database_path):
-    """Only export portable shared configuration. Exclude audit trails and learned targets."""
+    """Export shared configuration and only explicitly published account/link targets."""
     from contextlib import closing
+    from purrai.promotion_targets import normalize_target
 
     with closing(sqlite3.connect(Path(database_path).resolve().as_uri() + "?mode=ro", uri=True)) as db:
         row = db.execute("SELECT settings,rules,business_rules FROM shared_policy WHERE id=1").fetchone()
@@ -37,9 +38,23 @@ def export_public(database_path):
         raise ValueError("数据库中没有已保存的通用配置")
     settings, rules, business = map(json.loads, row)
     settings = GroupSettings.model_validate(settings).model_dump()
-    allowed = published()["settings"]
+    profile = published()
+    allowed = profile["settings"]
+
+    def target_key(rule):
+        value = "@" + rule["value"].lstrip("@") if rule["kind"] == "block_mention" else rule["value"]
+        return rule["kind"], normalize_target(value)
+
+    approved = {target_key(rule) for rule in profile["rules"]
+                if rule["kind"] in ("block_target", "block_mention")}
+
+    def distributable(rule):
+        if rule["kind"] in ("block_target", "block_mention"):
+            return target_key(rule) in approved
+        return (rule["kind"] in ("keyword", "block_emoji_pack", "block_domain", "allow_domain")
+                and rule.get("origin", "manual") == "manual")
+
     return {"format": 1, "settings": {key: settings[key] for key in allowed},
             "rules": [RuleInput.model_validate(rule).model_dump(exclude_defaults=True)
-                      for rule in rules if rule["kind"] in ("keyword", "block_emoji_pack", "block_domain", "allow_domain")
-                      and rule.get("origin", "manual") == "manual"],
+                      for rule in rules if distributable(rule)],
             "business_rules": validate_document(business)}

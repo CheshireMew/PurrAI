@@ -48,27 +48,31 @@ async def test_target_create_replace_disable_controls_bio_and_body_through_manag
 
 @pytest.mark.parametrize("penalty,effect", [("delete", "delete_message"),
     ("permanent_mute", "restrict_chat_member"), ("ban", "ban_chat_member")])
-async def test_bio_target_is_local_and_prevents_model_or_chat_requests(client, env, penalty, effect):
+@pytest.mark.parametrize("target", ["https://t.me/+GenericBlocked1234", "@GenericBlockedAccount"])
+@pytest.mark.parametrize("field", ["message", "bio"])
+async def test_bio_target_is_local_and_prevents_model_or_chat_requests(client, env, penalty, effect, target, field):
     settings, db, tg, service = env
     settings.chat_api_key = "offline-test"
-    target = "https://t.me/+GenericBlocked1234"
-    profiles(tg, {42: "个人记录 " + target})
+    profiles(tg, {42: "个人记录 " + target if field == "bio" else ""})
     await save_target(client, target, penalty)
     async with db.transaction() as session:
         group = await session.get(Group, -1001)
-        group.settings = {**group.settings, "chat_enabled": True, "chat_proactive": True}
+        group.settings = {**group.settings, "chat_enabled": True, "chat_proactive": True,
+                          "external_invite_ban": False, "external_group_ban": False}
         session.add(Member(group_id=-1001, user_id=42, joined_at=now() - 86400 * 30, present=True))
     runtime = Runtime(db, tg, service)
     try:
         from aiogram.types import Message
-        await runtime.events.message(Message.model_validate(message(901, "@PurrAITestBot 帮我解释一下今天的话题",
+        text = "@PurrAITestBot 帮我解释一下今天的话题" + (" " + target if field == "message" else "")
+        await runtime.events.message(Message.model_validate(message(901, text,
             **{"from": {"id": 42, "is_bot": False, "first_name": "成员"}})))
         async with db.sessions() as session:
             review = await session.scalar(select(AdvertisementReview).where(AdvertisementReview.message_id == 901))
             assert review and review.state == "handled" and review.result["source"] == "rules"
             assert not (await session.scalars(select(ChatTurn).where(ChatTurn.state.in_(("pending", "generating", "sending"))))).all()
-            assert all(row.payload["message_evidence"]["bio_dependent"] for row in await session.scalars(
-                select(Action).where(Action.kind.in_(("delete", "rule_mute", "profile_mute", "advertisement_ban")))))
+            if field == "bio":
+                assert all(row.payload["message_evidence"]["bio_dependent"] for row in await session.scalars(
+                    select(Action).where(Action.kind.in_(("delete", "rule_mute", "profile_mute", "advertisement_ban")))))
         assert not await service.advertisement_review.run_one()
         await drain(service)
         assert any(method == effect for method, _ in tg.calls)
