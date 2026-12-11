@@ -212,6 +212,9 @@ input, textarea { caret-color: var(--accent); }
 .import-format { margin-bottom: 18px; font-size: 13px; }
 .import-format summary { cursor: pointer; color: var(--accent); }
 .import-format pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: var(--surface-subtle); }
+/* Status messages must not block the controls beneath them. */
+.el-message { pointer-events: none; }
+.el-message .el-message__closeBtn { pointer-events: auto; }
 .el-message-box__message { white-space: pre-line; overflow-wrap: anywhere; }
 .el-message-box { max-width: min(520px, calc(100vw - 32px)); border-radius: 10px; padding: 22px; }
 .el-drawer__body { padding: 24px; }
