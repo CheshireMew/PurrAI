@@ -120,7 +120,7 @@ async def test_first_messages_remain_under_observation_after_time_window_and_edi
     await service.message(named(1, "https://example.com"), edited=True)
     await drain(service)
     deleted = [data["message_id"] for method, data in telegram.calls if method == "delete_message"]
-    assert sorted(deleted) == [1, 3]
+    assert sorted(deleted) == [1, 3, 4]
     async with database.sessions() as session:
         assert (await session.get(Member, (-1001, 42))).observed_messages == 4
 

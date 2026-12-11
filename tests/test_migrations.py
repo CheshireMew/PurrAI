@@ -8,7 +8,7 @@ import time
 
 from sqlalchemy import MetaData, Table, create_engine, insert
 
-from purrai.models import Action, ArchivedMessage, Fingerprint, Group, Member, MemberText, default_settings
+from purrai.models import Action, ArchivedMessage, Fingerprint, Group, Member, default_settings
 from purrai.db import schema_head
 
 
@@ -300,8 +300,8 @@ def test_moderation_retention_migration_preserves_credit_history_and_recovers_st
             digest="old", created_at=time.time() - 7200,
         ))
         for identifier in range(1, 111):
-            connection.execute(insert(MemberText).values(
-                group_id=-1001, user_id=42, message_id=identifier, digest=str(identifier),
+            connection.execute(insert(Table("member_texts", MetaData(), autoload_with=connection)).values(
+                group_id=-1001, user_id=42, message_id=identifier, digest=str(identifier), created_at=time.time(),
             ))
         connection.execute(insert(ArchivedMessage).values(
             id="preserved-archive", group_id=-1001, message_id=999, sent_at=1, text="保留业务历史",

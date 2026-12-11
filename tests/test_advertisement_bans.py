@@ -9,6 +9,7 @@ from conftest import drain, join, message
 from purrai.models import Action, Group, Inbox, Member, Rule, Violation, Whitelist, now
 from purrai.service import Service
 from purrai.telegram_links import parse_link
+from purrai.media_gate import remember_text
 
 INVITE = "https://t.me/+9hXB_sUYRDE2NTFh"
 OWN = "https://t.me/+OwnInvite123456"
@@ -20,6 +21,8 @@ async def setup(env, monkeypatch):
     async with db.transaction() as session:
         session.add(Member(group_id=-1001, user_id=42, joined_at=now() - 30 * 86400,
                            passed_at=now() - 30 * 86400, observed_messages=10))
+        for identifier, text in enumerate(("有效历史聊天甲", "有效历史聊天乙", "有效历史聊天丙"), 1):
+            await remember_text(session, message(identifier, text))
     original = tg.call
 
     async def call(method, **kwargs):
