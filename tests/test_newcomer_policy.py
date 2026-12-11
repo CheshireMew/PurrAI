@@ -3,6 +3,7 @@ from sqlalchemy import select
 
 from conftest import drain, message
 from purrai.models import Group, Member, Violation, Whitelist, default_settings, now
+from purrai.media_gate import remember_text
 from purrai.rules import assess
 from purrai.wallet_addresses import contains_wallet_address
 
@@ -44,15 +45,17 @@ def test_wallet_false_positives_and_invalid_checksums(text):
     assert not contains_wallet_address(text)
 
 
-@pytest.mark.parametrize("age,observed,blocked", [
-    (2 * 86400, 10, True), (3 * 86400 + 1, 10, False),
-    (4 * 86400, 0, True),  # first three messages still observed
+@pytest.mark.parametrize("age,observed,credits,blocked", [
+    (2 * 86400, 10, 3, True), (3 * 86400 + 1, 10, 3, False),
+    (4 * 86400, 10, 0, True), (40 * 86400, 100, 2, True),
 ])
-async def test_three_day_observation_covers_all_requested_content(env, age, observed, blocked):
+async def test_three_day_observation_covers_all_requested_content(env, age, observed, credits, blocked):
     _, db, tg, svc = env
     async with db.transaction() as session:
         session.add(Member(group_id=-1001, user_id=42, joined_at=now() - age,
                            passed_at=now() - age, observed_messages=observed))
+        for index in range(credits):
+            await remember_text(session, message(index - 3, f"有效历史聊天{index}"))
         group = await session.get(Group, -1001)
         group.settings = {**group.settings, "repeat_enabled": False, "burst_enabled": False,
                           "external_group_ban": False}  # Exercise observation limits independently of channel ads.
@@ -77,6 +80,22 @@ async def test_three_day_observation_covers_all_requested_content(env, age, obse
     assert not any(name in ("ban_chat_member", "restrict_chat_member") for name, _ in tg.calls)
     async with db.sessions() as session:
         assert all(not row.warning_active for row in (await session.scalars(select(Violation))).all())
+
+
+async def test_only_third_distinct_valid_text_ends_observation_after_three_days(env):
+    _, db, tg, svc = env
+    async with db.transaction() as session:
+        session.add(Member(group_id=-1001, user_id=42, joined_at=now() - 10 * 86400))
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "repeat_enabled": False, "burst_enabled": False,
+                          "external_group_ban": False}
+    for incoming in [message(1, "你好"), message(2, "你 好！"), message(3, "https://example.com"),
+                     message(4, "转发", forward_from={"id": 88}), message(5, "第二句有效聊天"),
+                     message(6, "https://example.org"), message(7, "第三句有效聊天"),
+                     message(8, "https://example.net")]:
+        await svc.message(incoming)
+    await drain(svc)
+    assert sorted(args["message_id"] for name, args in tg.calls if name == "delete_message") == [3, 4, 6]
 
 
 @pytest.mark.parametrize("exempt", ["administrator", "whitelist", "disabled"])

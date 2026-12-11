@@ -207,10 +207,13 @@ async def remember_targets(session, group, violation, evidence):
     from purrai.shared_policy import effective_rules, policy
 
     message = (evidence or {}).get("message")
+    profile_links = ()
     if message and (evidence or {}).get("bio_dependent"):
-        from purrai.sender_profile import biography
+        from purrai.sender_profile import personal_channel, profile_text
         from purrai.message_identity import message_sender
-        message = {"text": biography(message), "from": message_sender(message), "chat": message.get("chat", {})}
+        channel = personal_channel(message)
+        profile_links = [channel] if channel else ()
+        message = {"text": profile_text(message), "from": message_sender(message), "chat": message.get("chat", {})}
     rules = await effective_rules(session, group.id)
     if not message or discussion(message_text(message), rules):
         return []
@@ -226,10 +229,10 @@ async def remember_targets(session, group, violation, evidence):
         session.add(current)
     existing = {normalize_target(rule["value"]): rule for rule in current.rules if rule["kind"] == "block_target"}
     observed = advertised_targets(message, rules,
-               settings=group.settings, evidence=() if evidence.get("bio_dependent") else evidence.get("links", []),
+               settings=group.settings, evidence=profile_links if evidence.get("bio_dependent") else evidence.get("links", []),
                exclude_sender=True)
     direct = set(advertised_targets(message, rules, settings=group.settings,
-                 evidence=() if evidence.get("bio_dependent") else evidence.get("links", []),
+                 evidence=profile_links if evidence.get("bio_dependent") else evidence.get("links", []),
                  exclude_sender=True, include_sources=False))
     # A local target's chosen disposition must not be replaced by a stronger
     # automatically learned global copy of that same target.

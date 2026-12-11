@@ -6,7 +6,7 @@ from sqlalchemy import exists, func, select, update
 
 from purrai.advertisement_schemas import AdvertisementSettings
 from purrai.models import Action, AdvertisementPolicy, AdvertisementReview, AdvertisementSample, Meta, now
-from purrai.sender_profile import biography
+from purrai.sender_profile import profile_text
 from purrai.message_parts import CONTENT_FIELDS, message_text
 
 
@@ -87,7 +87,7 @@ async def remember(session, review, *, scope, reason, violation_id=""):
         return existing
     from purrai.message_identity import profile_name, message_sender
     message = review.message
-    row = AdvertisementSample(group_id=review.group_id, text=biography(message) if scope == "bio" else message_text(message),
+    row = AdvertisementSample(group_id=review.group_id, text=profile_text(message) if scope == "bio" else message_text(message),
         sender_name=profile_name(message_sender(message)), scope=scope, source="model", source_key=key,
         message_id=review.message_id, violation_id=violation_id, reason=reason)
     session.add(row)

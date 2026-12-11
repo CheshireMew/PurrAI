@@ -100,12 +100,6 @@ async def observe_activity(session, group, member, message, text, edited, assess
     burst = len(
         {row.batch_key for row in recent if row.created_at >= now() - group.settings.get("burst_window", 10)}
     )
-    newcomer = bool(
-        member
-        and (member.passed_at or member.joined_at)
-        and (
-            now() - (member.passed_at or member.joined_at) < group.settings["newcomer_seconds"]
-            or 0 < existing.sequence <= group.settings.get("newcomer_messages", 3)
-        )
-    )
+    from purrai.newcomer_policy import under_observation
+    newcomer = await under_observation(session, group, member, message)
     return MessageActivity(newcomer, repeats, similar, burst)

@@ -10,7 +10,7 @@ from purrai.message_parts import message_text
 from purrai.models import AdvertisementReview
 from purrai.policy_work import policy_work
 from purrai.rules import ai_keyword_hints
-from purrai.sender_profile import biography
+from purrai.sender_profile import biography, personal_channel, profile_text
 from purrai.shared_policy import effective_rules
 from purrai.text_matching import message_content, normalize
 
@@ -25,7 +25,7 @@ async def prepare_review(session, rows):
         message = dict(saved.message)
         body = message_text(message)
         name = profile_name(message_sender(message))
-        hints[row.id] = await policy_work(session, ai_keyword_hints, body, rules, name, biography(message))
+        hints[row.id] = await policy_work(session, ai_keyword_hints, body, rules, name, profile_text(message))
         previous = await recent_messages(session, row, cfg)
         context = [
             {
@@ -83,6 +83,7 @@ def review_message(row, message, body, name, context, hints):
             "links": message_content(message)[1],
             "buttons": inline_buttons(message),
             "bio": normalize(biography(message)),
+            "personal_chat": personal_channel(message),
             "bio_status": (message.get("_sender_profile") or {}).get("status", "unavailable"),
             "recent_messages": [{"message_id": item["message_id"], "text": item["text"]} for item in context],
             "keyword_hints": hints,

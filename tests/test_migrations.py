@@ -12,6 +12,22 @@ from purrai.models import Action, ArchivedMessage, Fingerprint, Group, Member, M
 from purrai.db import schema_head
 
 
+def test_valid_text_upgrade_retains_old_rows_without_trusting_unverified_digests(tmp_path):
+    database = tmp_path / "valid-text.sqlite3"
+    environment = {**os.environ, "PURRAI_DATABASE_URL": f"sqlite+aiosqlite:///{database}"}
+    for target in ("0040", "head"):
+        result = subprocess.run([sys.executable, "-m", "alembic", "upgrade", target],
+                                env=environment, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 0, result.stdout + result.stderr
+        with sqlite3.connect(database) as db:
+            if target == "0040":
+                db.execute("INSERT INTO groups (id,title,type,approved,enabled,status,permissions,settings,setting_overrides,activated_at,created_at) VALUES (-1001,'test','supergroup',1,1,'active','{}','{}','[]',0,1)")
+                db.execute("INSERT INTO member_texts VALUES (-1001,42,1,'retained-digest',1)")
+            else:
+                assert db.execute("SELECT digest,credit_version FROM member_texts").fetchall() == [("retained-digest", 0)]
+                assert db.execute("SELECT version_num FROM alembic_version").fetchone() == (schema_head(),)
+
+
 def test_fresh_install_loads_public_policy_and_existing_install_keeps_edits(tmp_path):
     from purrai.public_policy import export_public, published
 

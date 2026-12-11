@@ -22,9 +22,36 @@ def biography(message):
     return profile.get("bio", "")
 
 
+def personal_channel(message):
+    profile = message.get("_sender_profile") or {}
+    if (sender_chat(message) or profile.get("user_id") != message_sender(message).get("id")
+            or profile.get("status") not in ("available", "empty")):
+        return None
+    return channel_snapshot(profile.get("personal_chat"))
+
+
+def channel_snapshot(value):
+    if (not isinstance(value, dict) or value.get("type") != "channel"
+            or type(value.get("id")) is not int or value["id"] >= 0):
+        return None
+    return {key: value[key] for key in ("id", "type", "title", "username") if key in value}
+
+
+def text_for(bio, channel=None):
+    channel = channel_snapshot(channel) or {}
+    return "\n".join(filter(None, (bio, channel.get("title", ""),
+        "https://t.me/" + channel["username"] if channel.get("username") else "")))
+
+
+def profile_text(message):
+    return text_for(biography(message), personal_channel(message))
+
+
 def digest(profile):
-    return hashlib.sha256(json.dumps({key: profile.get(key) for key in ("user_id", "status", "bio")},
-                                    sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    data = {key: profile.get(key) for key in ("user_id", "status", "bio")}
+    if channel := channel_snapshot(profile.get("personal_chat")):
+        data["personal_chat"] = channel
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 class SenderProfiles:
@@ -43,10 +70,10 @@ class SenderProfiles:
                 pause_row = await session.get(Meta, KEY + "pause")
                 pause_until = json.loads(pause_row.value).get("until", 0) if pause_row else 0
             age = now() - previous.get("checked_at", 0)
-            if previous and (not fresh and age < cache_seconds and previous.get("status") in ("available", "empty")
+            if previous and (not fresh and "personal_chat" in previous and age < cache_seconds and previous.get("status") in ("available", "empty")
                              or previous.get("retry_at", 0) > now()):
                 return previous
-            result = {"user_id": user_id, "bio": "", "status": "unavailable", "checked_at": now(), "error": "", "failures": 0}
+            result = {"user_id": user_id, "bio": "", "personal_chat": None, "status": "unavailable", "checked_at": now(), "error": "", "failures": 0}
             if pause_until > now():
                 return {**result, "retry_at": pause_until, "error": "rate_limited"}
             pause = 0
@@ -59,7 +86,8 @@ class SenderProfiles:
                     result["error"] = "profile_unavailable"
                 else:
                     value = profile.get("bio") or ""
-                    result.update(bio=value, status="available" if value else "empty")
+                    result.update(bio=value, status="available" if value else "empty",
+                                  personal_chat=channel_snapshot(profile.get("personal_chat")))
             except TelegramRetryAfter as exc:
                 pause, result["error"] = exc.retry_after, "rate_limited"
             except (TelegramBadRequest, TelegramForbiddenError) as exc:

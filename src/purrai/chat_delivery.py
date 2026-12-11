@@ -18,6 +18,7 @@ from purrai.stickers import emoji_key
 from purrai.rules import ai_keyword_hints, ai_keyword_rules
 from purrai.advertisement_store import latest_reviews
 from purrai.policy_work import PolicyExecution, policy_work
+from purrai.sender_profile import text_for
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,8 @@ class ChatDelivery:
                 current.state, current.error = "skipped", "AI 审核标准已修改，取消旧广告判断"
                 return True
             if result.is_advertisement and generated.keyword_hints is not None and generated.keyword_hints != await policy_work(session, ai_keyword_hints,
-                target.get("text", ""), await effective_rules(session, turn.group_id), target.get("name", "")
+                target.get("text", ""), await effective_rules(session, turn.group_id), target.get("name", ""),
+                text_for(target.get("bio", ""), target.get("personal_chat"))
             ):
                 current.state, current.error = "skipped", "关键词或词义说明已修改，取消旧广告判断"
                 return True
@@ -81,13 +83,15 @@ class ChatDelivery:
                     cfg = GroupSettings.model_validate(group.settings)
                     target = next((row for row in generated.context if row["id"] == turn.message_id), {})
                     matched = await policy_work(session, ai_keyword_rules, original,
-                        await effective_rules(session, turn.group_id), target.get("name", ""))
+                        await effective_rules(session, turn.group_id), target.get("name", ""),
+                        text_for(target.get("bio", ""), target.get("personal_chat")))
                     await remember_ad(session, turn.group_id, turn.message_id, original, sender_id=sender_id,
                                       sender_name=target.get("name", ""),
                                       cooldown=cfg.chat_advertiser_cooldown)
                     await record_ai_advertisement(session, group, sender_id, turn.message_id, original,
                         target.get("name", ""), protected_ids=self.receipts.settings.superadmin_ids,
-                        criteria=generated.review_criteria, matched_rules=matched)
+                        criteria=generated.review_criteria, matched_rules=matched,
+                        sender_bio=text_for(target.get("bio", ""), target.get("personal_chat")))
                 current.state = "silent"
                 current.error = "模型判断为广告，保持静默" if result.is_advertisement else (
                     "模型判断无需回复" if not result.should_reply else "模型未生成可发送内容")

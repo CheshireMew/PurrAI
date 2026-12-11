@@ -14,7 +14,7 @@ from purrai.models import AdvertisementReview, Group, Member, Meta, Violation, W
 from purrai.points_trust import exempt_review
 from purrai.policy_work import PolicyExecution, policy_work
 from purrai.rules import ai_keyword_hints
-from purrai.sender_profile import biography, digest as profile_digest
+from purrai.sender_profile import profile_text, digest as profile_digest
 from purrai.shared_policy import effective_rules
 from purrai.telegram import is_admin
 
@@ -81,12 +81,12 @@ class AdvertisementDecisions:
             body = message_text(row.message)
             name = profile_name(message_sender(row.message))
             rules = await effective_rules(session, gid)
-            if biography(row.message) and not group.settings.get("bio_advertising_enabled", True):
+            if profile_text(row.message) and not group.settings.get("bio_advertising_enabled", True):
                 row.state, row.error, row.available_at = "pending", "简介检查已停用，重新审核正文", now()
                 row.local_after = 0
                 return True
             latest_hints = await policy_work(
-                session, ai_keyword_hints, body, rules, name, biography(row.message)
+                session, ai_keyword_hints, body, rules, name, profile_text(row.message)
             )
             from purrai.advertisement_store import criteria_version
 
@@ -102,7 +102,7 @@ class AdvertisementDecisions:
                 return True
             evidence = {"review_id": row.id, "revision": row.revision, "policy_version": version}
             scope = decision["scope"]
-            if decision["advertisement"] and not match and biography(row.message):
+            if decision["advertisement"] and not match and profile_text(row.message):
                 evidence["bio_digest"] = profile_digest(row.message["_sender_profile"])
             if scope == "context":
                 evidence["context"] = [
@@ -192,7 +192,7 @@ class AdvertisementDecisions:
                     name,
                     protected_ids=self.settings.superadmin_ids,
                     independent_evidence=evidence,
-                    sender_bio=biography(row.message),
+                    sender_bio=profile_text(row.message),
                     matched_rules=[
                         rule for rule in rules if rule.get("id") in {hint["rule_id"] for hint in latest_hints}
                     ],

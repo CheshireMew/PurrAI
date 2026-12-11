@@ -16,7 +16,7 @@ from purrai.models import Action, AdvertisementReview, Group, Violation, Whiteli
 from purrai.points_trust import exempt_review
 from purrai.policy_work import PolicyExecution, policy_work
 from purrai.rules import ai_keyword_hints
-from purrai.sender_profile import attach, biography
+from purrai.sender_profile import attach, profile_text
 from purrai.shared_policy import effective_rules
 from purrai.telegram import is_admin
 from purrai.text_matching import message_content
@@ -98,7 +98,7 @@ class AdvertisementIntake:
                 ignored = group_settings.chat_ignored_texts + chat_commands.learned(
                     commands, group_settings, rules
                 )
-                name_hints = ai_keyword_hints("", rules, profile_name(sender), biography(message))
+                name_hints = ai_keyword_hints("", rules, profile_name(sender), profile_text(message))
                 return bool(
                     text == (message.get("text") or message.get("caption"))
                     and not attached_content

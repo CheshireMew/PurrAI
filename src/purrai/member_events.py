@@ -5,7 +5,7 @@ import secrets
 from sqlalchemy import select
 
 from purrai.shared_policy import initial_settings
-from purrai.action_queue import enqueue
+from purrai.action_queue import audit, enqueue
 from purrai.restriction_state import ban_matches, restriction_matches
 from purrai.models import (
     Action,
@@ -16,7 +16,7 @@ from purrai.models import (
     now,
     uid,
 )
-from purrai.telegram import ALL_PERMISSIONS, is_admin, is_present, permission_snapshot
+from purrai.telegram import ALL_PERMISSIONS, SEND_PERMISSIONS, is_admin, is_present, permission_snapshot
 from purrai.verification_cleanup import cleanup
 from purrai.verification_state import ACTIVE
 from purrai.rule_evaluation import prepare_message
@@ -42,16 +42,21 @@ class MemberEvents:
                     return
         old, new = event["old_chat_member"], event["new_chat_member"]
         actor = event.get("from", {})
-        released = bool(
-            event.get("via_join_request") and is_present(new) and not is_present(old)
-            or
-            old.get("status") == "kicked" and new.get("status") in ("left", "member", "restricted")
-            or old.get("status") == "restricted" and (
-                new.get("status") in ("member", "left")
-                or new.get("status") == "restricted"
-                and any(new.get(key, False) and not old.get(key, False) for key in ALL_PERMISSIONS)
-            )
-        )
+        released = bool(old.get("status") == "kicked" and new.get("status") in ("left", "member"))
+        if not bot_event and old.get("status") == "restricted" and new.get("status") in ("left", "member"):
+            defaults = (await self.tg.call("get_chat", chat_id=chat["id"])).get("permissions")
+            released = bool(defaults) and any(
+                old.get(key) is False for key in SEND_PERMISSIONS if defaults.get(key, False))
+        if (not bot_event and old.get("status") in ("kicked", "restricted")
+                and new.get("status") == "restricted"
+                and (old.get("status") == "kicked" or any(
+                    new.get(key, False) and old.get(key) is False for key in SEND_PERMISSIONS))):
+            # A partial restriction can enable one permission while disabling
+            # another. Only restoration to the group's sending defaults is a
+            # release; administrative capabilities never grant automatic trust.
+            defaults = (await self.tg.call("get_chat", chat_id=chat["id"])).get("permissions")
+            released = bool(defaults) and all(
+                new.get(key, False) for key in SEND_PERMISSIONS if defaults.get(key, False))
         manual_release = bool(
             not bot_event
             and released
@@ -106,12 +111,25 @@ class MemberEvents:
                 member.last_event_id = event_id
             if not is_admin(new):
                 await self.trust.revoke_administrator(session, group.id, user["id"])
+            evidence = {
+                "update_id": event_id, "date": event["date"], "actor": actor,
+                "old_chat_member": old, "new_chat_member": new,
+                "permission_changes": {key: {"old": old.get(key), "new": new.get(key)}
+                                       for key in ALL_PERMISSIONS if old.get(key) != new.get(key)},
+            }
+            if (not manual_release and (old.get("status") in ("restricted", "kicked")
+                                        or new.get("status") in ("restricted", "kicked"))
+                    and (old.get("status") != new.get("status") or evidence["permission_changes"])):
+                record = await audit(session, "member_permissions", actor.get("id"), group.id,
+                                     "Telegram 成员状态或权限变化", evidence)
+                record.user_id = user["id"]
             if manual_release:
                 if member is None:
                     member = Member(group_id=group.id, user_id=user["id"], joined_at=0)
                     session.add(member)
                     await session.flush()
-                await self.trust.trust_member(session, member, actor["id"], "Telegram 管理员手动解除成员限制")
+                await self.trust.trust_member(session, member, actor["id"], "Telegram 管理员手动解除成员限制",
+                                              event_evidence=evidence)
                 member.owned_restriction, member.restriction_conflict = None, False
                 member.present, member.last_event_id = is_present(new), event_id
                 if not is_present(new) or is_present(old):

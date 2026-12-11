@@ -78,7 +78,7 @@ class MemberTrust:
                 previous["verification"], previous["moderation"], previous["note"])
             white.administrator_backup = None
 
-    async def trust_member(self, session, member, actor_id, reason, exclude_action=None):
+    async def trust_member(self, session, member, actor_id, reason, exclude_action=None, *, event_evidence=None):
         white = await session.get(Whitelist, (member.group_id, member.user_id))
         if white is None:
             white = Whitelist(group_id=member.group_id, user_id=member.user_id)
@@ -115,11 +115,13 @@ class MemberTrust:
             await cleanup(session, verification)
         member.passed_at = now()
         member.request_until = 0
-        await audit(
+        record = await audit(
             session,
             "whitelist",
             actor_id,
             member.group_id,
             reason,
-            {"user_id": member.user_id, "verification": True, "moderation": True},
+            {"user_id": member.user_id, "verification": True, "moderation": True,
+             **({"telegram_event": event_evidence} if event_evidence is not None else {})},
         )
+        record.user_id = member.user_id

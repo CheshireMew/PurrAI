@@ -31,8 +31,9 @@ async def apply_penalty(session, group, violation, member, actor_id=None, reason
     rules = await effective_rules(session, group.id)
     message = (evidence or {}).get("message")
     text, urls = message_content(message) if message else (violation.excerpt if violation.message_violation else "", [])
-    from purrai.sender_profile import biography
-    rule_evidence = {"text": text, "urls": urls, "sender_name": violation.sender_name, "bio": biography(message or {})}
+    from purrai.sender_profile import personal_channel, profile_text
+    rule_evidence = {"text": text, "urls": urls, "sender_name": violation.sender_name,
+                     "bio": profile_text(message or {}), "personal_chat": personal_channel(message or {})}
     message_evidence = {"message_evidence": evidence} if evidence and (
         BUTTON_REASON in violation.reasons or evidence.get("check_message_rules") or evidence.get("bio_dependent")) else {}
     if violation.sender_chat and evidence:

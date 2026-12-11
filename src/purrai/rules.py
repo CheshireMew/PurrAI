@@ -44,6 +44,7 @@ def assess(
     inline_buttons: bool = False,
     message_emoji_packs: list[str] | tuple = (),
     sender_bio: str = "",
+    sender_personal_chat: dict | None = None,
     message_metrics: dict | None = None,
 ) -> dict:
     reasons, names, mute_reasons, hit_ids = [], [], [], []
@@ -189,8 +190,8 @@ def assess(
         reasons.append("发送加密货币或代币合约地址")
     reasons.extend(activity_reasons(settings, repeats, similar, burst))
     bio_reasons = []
-    if sender_bio and settings.get("bio_advertising_enabled", True):
-        bio_reasons, bio_ids = assess_biography(sender_bio, rules, settings)
+    if (sender_bio or sender_personal_chat) and settings.get("bio_advertising_enabled", True):
+        bio_reasons, bio_ids = assess_biography(sender_bio, rules, settings, sender_personal_chat)
         hit_ids.extend(bio_ids)
         names.extend(reason for reason in bio_reasons if reason.action == "mute")
         reasons.extend(reason for reason in bio_reasons if reason.action != "mute")
@@ -200,14 +201,15 @@ def assess(
             "rule_ids": list(dict.fromkeys(hit_ids)), "message_emoji_hit": emoji_hit}
 
 
-def assess_biography(value, rules, settings):
+def assess_biography(value, rules, settings, personal_chat=None):
     # Biography keywords have their own scope; blocked destinations apply to
     # the sender's own biography as well as their authored message.
     selected = with_rules(rules, [{**rule, "scope": "message"} for rule in rules
                                   if rule["kind"] == "keyword" and rule.get("scope") == "bio"])
     result = assess(value, [], selected, {**settings, "advertising_ban": False, "newcomer_wallets": False})
     from purrai.promotion_targets import blacklist_reasons
-    targets = blacklist_reasons({"text": value}, rules, settings=settings)
+    targets = blacklist_reasons({"text": value}, rules, settings=settings,
+                                evidence=[personal_chat] if personal_chat else ())
     result["reasons"].extend(targets)
     result["rule_ids"].extend(reason.rule_id for reason in targets if reason.rule_id)
     reasons = []

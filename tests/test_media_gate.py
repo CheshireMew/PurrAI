@@ -7,6 +7,7 @@ from conftest import drain, join, message
 from purrai.models import Action, ArchivedMessage, Group, Inbox, Member, MemberText, Rule, Violation, Whitelist
 from purrai.runtime import Runtime
 from purrai.service import Service
+from purrai.media_gate import text_digest, text_count_before
 
 
 @pytest.fixture(autouse=True)
@@ -14,6 +15,45 @@ async def observed_newcomer(env):
     async with env[1].transaction() as session:
         session.add(Member(group_id=-1001, user_id=42, joined_at=time.time() - 60,
                            join_observed=True, passed_at=time.time()))
+
+
+@pytest.mark.parametrize("extra", [
+    {"text": "https://example.com"}, {"text": "t.me/example"},
+    {"entities": [{"type": "text_link", "offset": 0, "length": 4, "url": "https://example.com"}]},
+    {"entities": [{"type": "url", "offset": 0, "length": 4}]},
+    {"entities": [{"type": "mention", "offset": 0, "length": 4}]},
+    {"link_preview_options": {"url": "https://example.com"}},
+    {"forward_origin": {"type": "user"}}, {"forward_date": 1},
+    {"forward_from": {"id": 88}}, {"forward_from_chat": {"id": -88}},
+    {"forward_sender_name": "原作者"}, {"via_bot": {"id": 88}},
+    {"document": {"file_id": "d"}}, {"photo": [{"file_id": "p"}]},
+])
+def test_links_and_all_forward_formats_never_receive_text_credit(extra):
+    assert not text_digest({**message(1, "普通文字"), **extra})
+
+
+async def test_legacy_link_credit_and_history_marker_do_not_unlock_observation(env):
+    from purrai.models import Meta
+    _, db, tg, svc = env
+    async with db.transaction() as session:
+        for index in range(3):
+            session.add(MemberText(group_id=-1001, user_id=42, message_id=index + 1,
+                                   digest=f"legacy-link-{index}", credit_version=0))
+        session.add(Meta(key="text-history:-1001:42", value="100"))
+    async with db.transaction() as session:
+        assert await text_count_before(session, message(10, "正文"), 3) == 0
+    await speak(svc, start=11)
+    async with db.transaction() as session:
+        assert await text_count_before(session, message(20, "正文"), 3) == 3
+
+
+async def test_text_later_confirmed_as_violation_loses_credit(env):
+    _, db, tg, svc = env
+    await speak(svc)
+    async with db.transaction() as session:
+        session.add(Violation(group_id=-1001, user_id=42, message_id=1, reasons=["审核确认为违规"]))
+        await session.flush()
+        assert await text_count_before(session, message(10, "正文"), 3) == 2
 
 
 def photo(identifier, caption="", user_id=42):

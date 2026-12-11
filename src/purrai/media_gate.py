@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select
 from purrai.models import ArchivedMessage, Inbox, MemberText, MessageRevision, Meta, Violation, now
 from purrai.rules import compact
 from purrai.message_identity import message_sender
+from purrai.text_matching import message_content, mentions
 
 KEYCAP = re.compile(r"[0-9#*]\ufe0f?\u20e3")
 EMOJI = re.compile(
@@ -31,7 +32,10 @@ def restricted_newcomer(member, at, settings=None):
 async def completed_text_count(session, group_id, user_id):
     return await session.scalar(
         select(func.count()).select_from(MemberText).where(
-            MemberText.group_id == group_id, MemberText.user_id == user_id
+            MemberText.group_id == group_id, MemberText.user_id == user_id,
+            MemberText.credit_version == 1,
+            ~MemberText.message_id.in_(select(Violation.message_id).where(
+                Violation.group_id == group_id, Violation.message_id.is_not(None))),
         )
     )
 
@@ -68,6 +72,10 @@ def text_digest(message):
         or message.get("sender_chat")
         or message.get("from", {}).get("is_bot")
         or message.get("forward_origin")
+        or message.get("forward_date")
+        or message.get("forward_from")
+        or message.get("forward_from_chat")
+        or message.get("forward_sender_name")
         or message.get("via_bot")
         or message["text"].lstrip().startswith("/")
         or any(
@@ -82,8 +90,17 @@ def text_digest(message):
                 "poll",
                 "location",
                 "venue",
+                "checklist",
+                "rich_message",
+                "paid_media",
+                "game",
+                "invoice",
             )
         )
+        or message_content(message)[1]
+        or mentions(message["text"])
+        or any(entity.get("type") in ("mention", "text_mention", "url", "text_link")
+               for entity in message.get("entities", []))
     ):
         return ""
     value = compact(visible_text(message))
@@ -98,7 +115,7 @@ async def remember_text(session, message, edited=False):
         return
     group_id, user_id, message_id = message["chat"]["id"], message["from"]["id"], message["message_id"]
     same_message = await session.get(MemberText, (group_id, user_id, message_id))
-    if same_message:
+    if same_message and same_message.credit_version == 1:
         return
     same_text = await session.scalar(
         select(MemberText).where(
@@ -109,21 +126,27 @@ async def remember_text(session, message, edited=False):
     )
     if same_text:
         # Delayed originals keep the earliest observed occurrence of that text.
-        if message_id < same_text.message_id:
+        if same_text.credit_version != 1 or message_id < same_text.message_id:
             same_text.message_id = message_id
+        same_text.credit_version = 1
         return
     # Keep the earliest distinct messages, sufficient for every allowed
     # threshold and for delayed originals. Credit persists across rejoins.
     boundary = await session.scalar(select(MemberText.message_id).where(
         MemberText.group_id == group_id, MemberText.user_id == user_id,
+        MemberText.credit_version == 1,
     ).order_by(MemberText.message_id).offset(MAX_TEXT_CREDIT - 1).limit(1))
     if boundary is not None and message_id >= boundary:
         return
-    session.add(MemberText(group_id=group_id, user_id=user_id, message_id=message_id, digest=digest))
+    if same_message:
+        same_message.digest, same_message.credit_version = digest, 1
+    else:
+        session.add(MemberText(group_id=group_id, user_id=user_id, message_id=message_id, digest=digest))
     await session.flush()
     if boundary is not None:
         excess = select(MemberText.message_id).where(
             MemberText.group_id == group_id, MemberText.user_id == user_id,
+            MemberText.credit_version == 1,
         ).order_by(MemberText.message_id).offset(MAX_TEXT_CREDIT)
         await session.execute(delete(MemberText).where(
             MemberText.group_id == group_id, MemberText.user_id == user_id,
@@ -141,14 +164,17 @@ async def text_count_before(session, message, minimum):
             .where(
                 MemberText.group_id == group_id,
                 MemberText.user_id == user_id,
+                MemberText.credit_version == 1,
                 MemberText.message_id < message["message_id"],
+                ~MemberText.message_id.in_(select(Violation.message_id).where(
+                    Violation.group_id == group_id, Violation.message_id.is_not(None))),
             )
         )
 
     total = await count()
     if total >= minimum:
         return total
-    key = f"text-history:{group_id}:{user_id}"
+    key = f"text-history:v2:{group_id}:{user_id}"
     seeded = await session.get(Meta, key)
     if seeded and int(seeded.value) >= minimum:
         return total

@@ -116,15 +116,16 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "a2aa390791c112d85dd251d3456abf5191a89a42add70e3d3895dc39ea23a7c6",
-      "line": 118,
+      "digest": "775c41cb6578acf89e83310ee5f06cc65b454e933f7f47605ce608e031ebdfd6",
+      "line": 140,
       "examples": [
         "临时应急保护持续时间（秒）",
-        "前几条消息继续观察（0 关闭）",
         "发图及表情前独立文字条数（0 关闭）",
         "多账号刷屏最短内容长度",
-        "多账号刷屏统计窗口（秒）"
-      ]
+        "多账号刷屏统计窗口（秒）",
+        "手动封禁及申请重试间隔（秒）"
+      ],
+      "review": "2026-12-11: User requested observation and erroneous-unban fixes. Only operation/setting display labels changed; no user text or business vocabulary matching."
     },
     {
       "path": "src/purrai/admin_labels.py",
@@ -1470,16 +1471,16 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "646abc8aad3399f840aa626977320dff74d6df4a4a4c25f09e5eee393d0db528",
+      "digest": "685e6d6d507958b127b813690db089e133dcffc338996fe38260b0b5ecfc986b",
       "line": 37,
       "examples": [
         "AI广告永久禁言",
+        "Telegram 成员权限变化",
         "临时封禁",
         "临时应急保护",
-        "临时禁言",
-        "人工核实发送结果"
+        "临时禁言"
       ],
-      "review": "2026-11-23: Requested unban to cover mute removal. OPERATIONS only displays operation names in administrator interfaces and receipts; it never matches advertisement content. 2026-11-25: User-requested bottom menu adds group_menu and group_menu_settings display names only; button routing reads saved group configuration, and these labels never inspect message text. 2026-11-26: Added the user-requested linked_channel_unpin operation label only."
+      "review": "2026-12-11: User requested observation and erroneous-unban fixes. Only operation/setting display labels changed; no user text or business vocabulary matching."
     },
     {
       "path": "src/purrai/bot_lottery_panels.py",
@@ -1720,6 +1721,18 @@
         "[0-9a-f]{32}\\.(?:json|tmp)"
       ],
       "review": "2026-11-26: User explicitly selected opt-in full model diagnostics. This pattern limits retention to this store's generated UUID JSON/tmp files so foreign files are untouched; it never matches user message content or advertising vocabulary."
+    },
+    {
+      "path": "src/purrai/sender_profile.py",
+      "scope": "personal_channel",
+      "kind": "comparison",
+      "digest": "4c1f167a57ba6cdfc905561547288cc81f86495942f031ab9a411bb8d80ca7eb",
+      "line": 28,
+      "examples": [
+        "available",
+        "empty"
+      ],
+      "review": "2026-12-11: User requested checking the personal channel attached to a Telegram profile. These two values are existing sender-profile availability protocol states. The check validates evidence provenance before reading personal_chat; it does not match any biography, channel title, username or advertising word."
     }
   ],
   "additional_seed_sha256": {

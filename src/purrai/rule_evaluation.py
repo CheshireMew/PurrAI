@@ -15,7 +15,7 @@ from purrai.shared_policy import effective_rules
 from purrai.sender_identity import sender_name
 from purrai.message_identity import message_sender
 from purrai.solicitation_rules import contact_should_block
-from purrai.sender_profile import attach, biography
+from purrai.sender_profile import attach, personal_channel, profile_text
 from purrai.points_trust import member_trust
 from purrai.message_parts import has_document, message_entities
 
@@ -45,7 +45,7 @@ def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exemp
     sender = message_sender(message)
     message_metrics = {**metrics(message), "has_document": has_document(message)}
     args = dict(sender_name=sender_name(sender, include_username=True),
-                sender_bio=biography(message),
+                sender_bio=profile_text(message), sender_personal_chat=personal_channel(message),
                 contact=contact_should_block(message, settings, rules), source_titles=source_titles(message),
                 inline_buttons=has_inline_buttons(message), message_emoji_packs=emoji_packs, message_metrics=message_metrics)
     profile = assess(text, urls, rules, settings, **args)
@@ -96,7 +96,8 @@ async def rule_penalty_applies(session, action, group):
         rules = copy.deepcopy(await effective_rules(session, group.id))
         result = await execution.external(lambda: asyncio.to_thread(
             assess, evidence.get("text", ""), evidence.get("urls", []), rules, settings,
-            sender_name=evidence.get("sender_name", ""), sender_bio=evidence.get("bio", "")))
+            sender_name=evidence.get("sender_name", ""), sender_bio=evidence.get("bio", ""),
+            sender_personal_chat=evidence.get("personal_chat")))
         if settings == group.settings and rules == await effective_rules(session, group.id):
             return bool(result["name_reasons"] if action.kind == "profile_mute" else result["mute_reasons"])
     raise ConnectionError("审核规则正在变化，稍后重新核实处罚")
@@ -148,12 +149,10 @@ async def message_penalty_applies(session, action, group):
         if (settings != group.settings or rules != await effective_rules(session, group.id)
                 or message != await latest()):
             continue
-        from purrai.models import Fingerprint, Member, now
+        from purrai.models import Member
+        from purrai.newcomer_policy import under_observation
         member = await session.get(Member, (group.id, action.user_id))
-        fingerprint = await session.get(Fingerprint, (group.id, action.user_id, message["message_id"]))
-        newcomer = bool(member and (member.passed_at or member.joined_at) and (
-            now() - (member.passed_at or member.joined_at) < settings["newcomer_seconds"]
-            or fingerprint and 0 < fingerprint.sequence <= settings.get("newcomer_messages", 3)))
+        newcomer = await under_observation(session, group, member, message)
         # Recheck earned privileges after the external handoff, alongside rules.
         trust = await member_trust(session, group.id, action.user_id)
         ordinary = result.newcomer if newcomer and not trust.newcomer else result.ordinary

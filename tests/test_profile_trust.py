@@ -11,7 +11,7 @@ from purrai.management import Management
 from purrai.models import Action, Group, Member, Rule, Verification, Whitelist, now
 from purrai.runtime import Runtime
 from purrai.service import Service, enqueue
-from purrai.telegram import ALL_PERMISSIONS, is_present
+from purrai.telegram import ALL_PERMISSIONS, SEND_PERMISSIONS, is_present
 from test_ad_filters import named
 from test_verification import fixed_challenge, latest
 
@@ -254,7 +254,7 @@ async def test_unban_on_pending_verification_releases_and_whitelists_idempotentl
     ({"status": "kicked", "until_date": 0}, {"status": "left"}, False),
     ({"status": "kicked", "until_date": 0}, {"status": "member"}, True),
     ({"status": "restricted", "is_member": True, "can_send_messages": True, "can_send_photos": False},
-     {"status": "restricted", "is_member": True, "can_send_messages": True, "can_send_photos": True}, True),
+     {"status": "restricted", "is_member": True, **dict.fromkeys(SEND_PERMISSIONS, True)}, True),
 ])
 async def test_telegram_human_release_including_unban_and_media_limits_whitelists(env, old, new, present):
     _, db, tg, svc = env
@@ -268,6 +268,42 @@ async def test_telegram_human_release_including_unban_and_media_limits_whitelist
         white = await session.get(Whitelist, (-1001, 42))
         assert white.verification and white.moderation
         assert (await session.get(Member, (-1001, 42))).present is present
+        record = await session.scalar(select(Action).where(Action.kind == "whitelist"))
+        assert record.user_id == 42
+        assert record.payload["telegram_event"]["update_id"] == 150
+        assert record.payload["telegram_event"]["old_chat_member"] == event["old_chat_member"]
+
+
+@pytest.mark.parametrize("change", ["topic", "mixed", "still_muted", "ban", "partial_after_ban", "admin_only", "incomplete"])
+async def test_partial_restrictions_and_administrative_permissions_never_whitelist(env, change):
+    _, db, tg, svc = env
+    tg.members[(-1001, 7)] = {"status": "administrator"}
+    event = unmute_event(tg, actor=7)
+    old = {"status": "restricted", "is_member": True, "user": {"id": 42},
+           **dict.fromkeys(SEND_PERMISSIONS, True), "can_manage_topics": False}
+    new = {**old, "can_manage_topics": True}
+    if change == "mixed":
+        old["can_send_photos"], new["can_send_messages"] = False, False
+    elif change == "still_muted":
+        old["can_send_messages"] = new["can_send_messages"] = False
+        old["can_send_photos"] = False
+    elif change == "ban":
+        new = {"status": "kicked", "until_date": 0, "user": {"id": 42}}
+    elif change == "partial_after_ban":
+        old = {"status": "kicked", "until_date": 0, "user": {"id": 42}}
+        new["can_send_photos"] = False
+    elif change == "admin_only":
+        new = {"status": "member", "user": {"id": 42}}
+    elif change == "incomplete":
+        old = {"status": "restricted", "is_member": True, "user": {"id": 42}, "can_send_messages": True}
+        new = {"status": "member", "user": {"id": 42}}
+    event["old_chat_member"], event["new_chat_member"] = old, new
+    await svc.member_event(event, event_id=155)
+    async with db.sessions() as session:
+        assert await session.get(Whitelist, (-1001, 42)) is None
+        record = await session.scalar(select(Action).where(Action.kind == "member_permissions"))
+        assert record.user_id == 42 and record.actor_id == 7
+        assert record.payload["new_chat_member"] == new
 
 
 def unmute_event(tg, *, actor=1, actor_bot=False):
