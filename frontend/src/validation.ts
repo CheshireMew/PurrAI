@@ -13,6 +13,7 @@ const names: Record<string, string> = {
   signin_points: '每日签到奖励', chat_points: '每条聊天加分', chat_daily_limit: '聊天每日最多加分',
   chat_min_characters: '聊天至少几个汉字', chat_interval_seconds: '聊天加分间隔', packet_expiry_hours: '红包有效时间',
   newcomer_exemption_points: '新人限制豁免积分', advertising_exemption_points: 'AI 广告审核豁免积分',
+  sharing_exemptions: '高积分额外豁免',
   trust_excluded_user_ids: '取消自动豁免的成员 ID', commands: '口令设置',
 }
 

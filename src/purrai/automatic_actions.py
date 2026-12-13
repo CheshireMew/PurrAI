@@ -56,18 +56,26 @@ class AutomaticActions:
             return
         evidence = action.payload.get("ad_evidence") or {}
         message = evidence.get("message", {})
+        if message and "message_evidence" not in action.payload:
+            action.payload = {**action.payload, "message_evidence": {**evidence, "check_message_rules": True}}
         rules = await effective_rules(session, group.id)
         reasons = [BUTTON_REASON] if group.settings.get("inline_buttons_ban", False) and has_inline_buttons(message) else []
         from purrai.promotion_targets import blacklist_reasons, independent_target_rules
         independent = await independent_target_rules(session, rules, group.id, message.get("message_id"))
+        from purrai.points_trust import member_trust, sharing_settings
+        trust = await member_trust(session, group.id, action.user_id)
+        active_settings = sharing_settings(group.settings, trust.sharing_exemptions)
         from purrai.rule_evaluation import evaluate_message
         from purrai.message_emoji import cached_packs
         packs, _ = await cached_packs(session, message)
-        reasons += evaluate_message(message, group.settings, independent, emoji_packs=packs).ordinary["ban_reasons"]
+        reasons += evaluate_message(message, group.settings, independent, emoji_packs=packs,
+                                    newcomer_exempt=trust.newcomer,
+                                    sharing_exemptions=trust.sharing_exemptions).ordinary["ban_reasons"]
         reasons += blacklist_reasons(message, independent, settings=group.settings, evidence=evidence.get("links", []))
-        reasons += link_reasons(message, group, independent, await own_link_keys(session, group.id), evidence.get("links", []))
-        if group.settings.get("external_group_ban", True):
-            reasons += external_channel_reasons(channel_sources(message), group.id, group.settings, rules,
+        reasons += link_reasons(message, group, independent, await own_link_keys(session, group.id), evidence.get("links", []),
+                                settings=active_settings)
+        if active_settings.get("external_group_ban", True):
+            reasons += external_channel_reasons(channel_sources(message), group.id, active_settings, rules,
                                                 linked_channel_id=await own_channel_id(session, group.id))
         if not any(is_ban_reason(reason, rules) for reason in reasons):
             action.state, action.error = "cancelled", "广告或链接策略已变化，未执行永久封禁"

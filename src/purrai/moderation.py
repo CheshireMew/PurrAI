@@ -125,6 +125,8 @@ class Moderation:
         group = await session.get(Group, group_id)
         if not group or not group.approved or not group.enabled:
             return
+        from purrai.points_trust import sharing_settings
+        active_settings = sharing_settings(group.settings, assessment.sharing_exemptions)
         if sender_chat:
             from purrai.channel_moderation import trusted
             if await trusted(session, group_id, message):
@@ -162,7 +164,7 @@ class Moderation:
                         priority=0,
                     )
                 return
-            if group.settings.get("external_group_ban", True) and channel_sources(message) and not admin_checked:
+            if active_settings.get("external_group_ban", True) and channel_sources(message) and not admin_checked:
                 return True
             if any(group.settings.get(key, True) for key in ("external_group_ban", "external_invite_ban")) and message_links(message):
                 if not admin_checked:
@@ -178,9 +180,9 @@ class Moderation:
             profile["reasons"] += target_reasons
             profile["mute_reasons"] += [reason for reason in target_reasons if getattr(reason, "action", "") == "mute"]
             profile["ban_reasons"] += [reason for reason in target_reasons if getattr(reason, "action", "") == "ban"]
-            if group.settings.get("external_group_ban", True):
+            if active_settings.get("external_group_ban", True):
                 channel_reasons = external_channel_reasons(
-                    channel_sources(message), group_id, group.settings, rules,
+                    channel_sources(message), group_id, active_settings, rules,
                     linked_channel_id=await own_channel_id(session, group_id),
                 )
                 profile["reasons"] += channel_reasons
@@ -239,8 +241,8 @@ class Moderation:
         if sender_chat:
             from purrai.promotion_targets import blacklist_reasons
             targets = blacklist_reasons(message, rules, settings=group.settings)
-            if group.settings.get("external_group_ban", True):
-                sources = external_channel_reasons(channel_sources(message), group_id, group.settings, rules,
+            if active_settings.get("external_group_ban", True):
+                sources = external_channel_reasons(channel_sources(message), group_id, active_settings, rules,
                                                   linked_channel_id=await own_channel_id(session, group_id))
                 result["reasons"] += sources
                 result["mute_reasons"] += [item for item in sources if item.action == "mute"]
@@ -256,8 +258,8 @@ class Moderation:
             result["reasons"].append("临时应急保护：新人链接消息暂时拦截")
         result["reasons"].extend(activity_reasons(group.settings, activity.repeats, activity.similar, activity.burst))
         reasons = list(dict.fromkeys(result["reasons"] + result["name_reasons"]))
-        if not sender_chat and group.settings.get("external_group_ban", True):
-            sources = external_channel_reasons(channel_sources(message), group.id, group.settings, rules,
+        if not sender_chat and active_settings.get("external_group_ban", True):
+            sources = external_channel_reasons(channel_sources(message), group.id, active_settings, rules,
                                                linked_channel_id=await own_channel_id(session, group.id))
             result["reasons"] += sources
             reasons = list(dict.fromkeys(reasons + sources))
@@ -288,7 +290,9 @@ class Moderation:
             await apply_penalty(session, group, violation, member, evidence={"message": message, "links": [],
                 "bio_dependent": bool(result.get("bio_reasons")),
                 "version": [message.get("edit_date", message["date"]), bool(edited), update_id],
-                "check_message_rules": bool(channel_sources(message)) or result.get("message_emoji_hit", False) or all(isinstance(item, BusinessReason) for item in reasons)})
+                "check_message_rules": bool(channel_sources(message)) or result.get("message_emoji_hit", False)
+                or all(isinstance(item, BusinessReason) for item in reasons)
+                or all(item in result.get("sharing_reasons", []) for item in reasons)})
         await record_rule_hits(session, group.id, message["message_id"], result.get("rule_ids", []))
 
     async def record_member_message(
@@ -312,7 +316,9 @@ class Moderation:
             await apply_penalty(session, group, violation, member, evidence={"message": message, "links": [],
                 "bio_dependent": bool(result.get("bio_reasons")),
                 "version": [message.get("edit_date", message["date"]), bool(edited), update_id],
-                "check_message_rules": bool(channel_sources(message)) or result.get("message_emoji_hit", False) or all(isinstance(item, BusinessReason) for item in reasons)})
+                "check_message_rules": bool(channel_sources(message)) or result.get("message_emoji_hit", False)
+                or all(isinstance(item, BusinessReason) for item in reasons)
+                or all(item in result.get("sharing_reasons", []) for item in reasons)})
         await record_rule_hits(session, group.id, message["message_id"], result.get("rule_ids", []))
 
     async def delete_early_media(self, session, group, member, message, edited, update_id, count, minimum):

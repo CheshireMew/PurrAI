@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 import pytest
 from aiogram.types import Message
+from sqlalchemy import select
 
 from conftest import drain, message
 from purrai.models import Action, AdvertisementReview, Group, Member, PointsDaily, Violation, now
@@ -11,6 +12,160 @@ from purrai.points_trust import member_trust
 from purrai.runtime import Runtime
 from test_advertisement_review import records, reviewer
 from test_points_bot import configure, flush, user_message
+
+
+def forwarded_news(identifier):
+    return message(identifier, "这是一条正常市场新闻", forward_origin={
+        "type": "channel", "date": 1,
+        "chat": {"id": -100880088, "type": "channel", "title": "示例新闻", "username": "ordinary_news"},
+        "message_id": 123})
+
+
+def resolve_sharing_links(monkeypatch, telegram):
+    original = telegram.call
+
+    async def call(method, **kwargs):
+        if method == "get_chat" and kwargs["chat_id"] == "@ordinary_news":
+            return {"id": -100880088, "type": "channel", "username": "ordinary_news"}
+        if method == "get_chat" and kwargs["chat_id"] == "@ordinary_group":
+            return {"id": -100880099, "type": "supergroup", "username": "ordinary_group"}
+        return await original(method, **kwargs)
+
+    monkeypatch.setattr(telegram, "call", call)
+
+
+@pytest.mark.parametrize("source", ["channel", "group", "invite", "domain"])
+@pytest.mark.parametrize("points", [99, 100])
+async def test_configured_high_points_sharing_exemptions_cover_links_and_domains(env, client, monkeypatch, source, points):
+    from purrai.models import Rule
+    await configure(client, sharing_exemptions=["external_links", "domains"])
+    await contribution(env, points, days=0)
+    _, db, tg, service = env
+    resolve_sharing_links(monkeypatch, tg)
+    async with db.transaction() as session:
+        session.add(Rule(group_id=-1001, kind="block_domain", value="example.test"))
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "external_channel_penalty": "permanent_mute", "block_invites": True}
+    incoming = forwarded_news(201) if source == "channel" else message(201, {
+        "group": "https://t.me/ordinary_group", "invite": "https://t.me/+ArbitraryInvite123",
+        "domain": "https://example.test/article"}[source])
+    await service.message(incoming)
+    await drain(service)
+    async with db.sessions() as session:
+        violations = (await session.scalars(select(Violation))).all()
+        assert bool(violations) is (points == 99)
+        assert (await member_trust(session, -1001, 42)).sharing_exemptions == (
+            ("domains", "external_links") if points == 100 else ())
+    effects = [name for name, _ in tg.calls if name in ("delete_message", "restrict_chat_member", "ban_chat_member")]
+    assert bool(effects) is (points == 99)
+
+
+@pytest.mark.parametrize("kind", ["username", "target", "resolved_target", "buttons", "wallet", "keyword"])
+async def test_sharing_exemptions_preserve_explicit_targets_buttons_and_other_rules(env, client, monkeypatch, kind):
+    from purrai.models import Rule
+    from test_newcomer_policy import ADDRESSES
+    await configure(client, sharing_exemptions=["external_links", "domains"])
+    await contribution(env, 500, days=0)
+    _, db, tg, service = env
+    resolve_sharing_links(monkeypatch, tg)
+    async with db.transaction() as session:
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "inline_buttons_ban": True}
+        if kind == "username":
+            session.add(Rule(group_id=-1001, kind="block_mention", value="BlockedPromotion"))
+        elif kind in ("target", "resolved_target"):
+            session.add(Rule(group_id=-1001, kind="block_target", value=(
+                "account:blockedpromotion" if kind == "target" else "channel:-100880088"), penalty="ban"))
+        elif kind == "keyword":
+            session.add(Rule(group_id=-1001, kind="keyword", value="任意测试词", penalty="permanent_mute"))
+    if kind in ("username", "target"):
+        incoming = message(202, "https://t.me/BlockedPromotion")
+    elif kind == "resolved_target":
+        incoming = message(202, "https://t.me/ordinary_news/123")
+    elif kind == "buttons":
+        incoming = message(202, "普通正文", reply_markup={"inline_keyboard": [[{"text": "按钮", "url": "https://example.test"}]]})
+    else:
+        incoming = message(202, ADDRESSES[0] if kind == "wallet" else "任意测试词")
+    await service.message(incoming)
+    await drain(service)
+    async with db.sessions() as session:
+        assert (await session.scalars(select(Violation))).all()
+    assert any(name == "delete_message" for name, _ in tg.calls)
+    if kind in ("target", "resolved_target", "buttons"):
+        assert any(name == "ban_chat_member" for name, _ in tg.calls)
+
+
+@pytest.mark.parametrize("source", ["channel", "domain", "invite"])
+async def test_queued_sharing_penalty_rechecks_points_qualification(env, client, source):
+    from purrai.models import Rule
+    await configure(client, sharing_exemptions=["external_links", "domains"])
+    await contribution(env, 99, days=0)
+    _, db, tg, service = env
+    async with db.transaction() as session:
+        session.add(Rule(group_id=-1001, kind="block_domain", value="example.test"))
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "external_channel_penalty": "permanent_mute", "block_invites": True}
+    incoming = forwarded_news(203) if source == "channel" else message(203, (
+        "https://example.test/article" if source == "domain" else "https://t.me/+ArbitraryInvite123"))
+    await service.message(incoming)
+    await contribution(env, 1, days=0)
+    await drain(service)
+    assert not any(name in ("delete_message", "restrict_chat_member", "ban_chat_member") for name, _ in tg.calls)
+
+
+@pytest.mark.parametrize("change", ["empty", "excluded", "threshold", "disabled"])
+async def test_sharing_settings_changes_are_immediate_and_do_not_waive_buttons(env, client, change):
+    await configure(client, sharing_exemptions=["external_links", "domains"])
+    await contribution(env, 100, days=0)
+    _, db, tg, service = env
+    await service.message(forwarded_news(204))
+    async with db.sessions() as session:
+        assert not (await session.scalars(select(Violation))).all()
+    changes = {"empty": {"sharing_exemptions": []}, "excluded": {"trust_excluded_user_ids": [42]},
+               "threshold": {"advertising_exemption_points": 101}, "disabled": {"trust_enabled": False}}[change]
+    await configure(client, **changes)
+    await service.message(forwarded_news(205))
+    async with db.sessions() as session:
+        assert (await session.scalars(select(Violation))).all()
+
+
+@pytest.mark.parametrize("selection,source,blocked", [
+    (["external_links"], "channel", False), (["external_links"], "domain", True),
+    (["domains"], "channel", True), (["domains"], "domain", False), ([], "channel", True),
+])
+async def test_sharing_exemptions_can_be_selected_independently(env, client, selection, source, blocked):
+    from purrai.models import Rule
+    await configure(client, sharing_exemptions=selection)
+    await contribution(env, 100, days=0)
+    _, db, _, service = env
+    async with db.transaction() as session:
+        session.add(Rule(group_id=-1001, kind="block_domain", value="example.test"))
+    await service.message(forwarded_news(206) if source == "channel" else message(206, "https://example.test"))
+    async with db.sessions() as session:
+        assert bool((await session.scalars(select(Violation))).all()) is blocked
+
+
+async def test_external_group_penalty_rechecks_points_after_slow_role_lookup(env, client, monkeypatch):
+    await configure(client, sharing_exemptions=["external_links"])
+    await contribution(env, 99, days=0)
+    _, db, tg, service = env
+    resolve_sharing_links(monkeypatch, tg)
+    await service.message(message(207, "https://t.me/ordinary_group"))
+    assert await service.advertising.run_one()
+    original = tg.call
+    crossed = False
+
+    async def call(method, **kwargs):
+        nonlocal crossed
+        if method == "get_chat_member" and kwargs.get("user_id") == 42 and not crossed:
+            crossed = True
+            await contribution(env, 1, days=0)
+        return await original(method, **kwargs)
+
+    monkeypatch.setattr(tg, "call", call)
+    await drain(service)
+    assert crossed
+    assert not any(name in ("delete_message", "restrict_chat_member", "ban_chat_member") for name, _ in tg.calls)
 
 
 async def contribution(env, points, *, user_id=42, days=10, kind="chat", group_id=-1001):

@@ -1,5 +1,5 @@
 """Validated points data; nicknames are never identity keys."""
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 
@@ -72,6 +72,7 @@ class PointsSettings(PointsModel):
     trust_enabled: bool = True
     newcomer_exemption_points: int = Field(default=50, strict=True, ge=1, le=MAX_POINTS)
     advertising_exemption_points: int = Field(default=100, strict=True, ge=1, le=MAX_POINTS)
+    sharing_exemptions: list[Literal["external_links", "domains"]] = Field(default_factory=list, max_length=2)
     trust_excluded_user_ids: list[Annotated[int, Field(strict=True, ge=1, le=MAX_POINTS)]] = Field(default_factory=list, max_length=500)
     commands: dict[str, list[str]]
 
@@ -80,6 +81,7 @@ class PointsSettings(PointsModel):
         if self.advertising_exemption_points < self.newcomer_exemption_points:
             raise ValueError("广告审核豁免门槛应不低于新人限制豁免门槛")
         self.trust_excluded_user_ids = list(dict.fromkeys(self.trust_excluded_user_ids))
+        self.sharing_exemptions = list(dict.fromkeys(self.sharing_exemptions))
         return self
 
     @model_validator(mode="after")

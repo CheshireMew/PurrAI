@@ -29,8 +29,9 @@ def message_links(message):
     return extract_links(message_content(message)[1])
 
 
-def link_reasons(message, group, rules, own_keys, evidence):
+def link_reasons(message, group, rules, own_keys, evidence, *, settings=None):
     from purrai.promotion_targets import blacklist_reasons
+    settings = group.settings if settings is None else settings
     text = message_content(message)[0]
     reporting = discussion(normalize(text), rules)
     current_keys = {link.key for link in message_links(message)}
@@ -38,13 +39,13 @@ def link_reasons(message, group, rules, own_keys, evidence):
     reasons = blacklist_reasons(message, rules, settings=group.settings, evidence=evidence)
     for proof in evidence:
         link = TelegramLink(**proof["link"])
-        if allowed_link(link, group.settings, rules, own_keys, group.id, message.get("chat", {}).get("username", "")):
+        if allowed_link(link, settings, rules, own_keys, group.id, message.get("chat", {}).get("username", "")):
             continue
         if proof.get("id") == group.id:
             continue
-        if proof["type"] == "invite" and not group.settings.get("external_invite_ban", True):
+        if proof["type"] == "invite" and not settings.get("external_invite_ban", True):
             continue
-        if proof["type"] != "invite" and not group.settings.get("external_group_ban", True):
+        if proof["type"] != "invite" and not settings.get("external_group_ban", True):
             continue
         if proof["type"] not in ("invite", "group", "supergroup"):
             continue
@@ -171,7 +172,10 @@ class AdvertisingGuard:
                             await remember_group_link(session, group_id, own["invite_link"])
                     keys = await own_link_keys(session, group_id)
                     rules = await effective_rules(session, group_id)
-                    reasons = link_reasons(incoming, group, rules, keys, evidence)
+                    from purrai.points_trust import member_trust, sharing_settings
+                    trust = await member_trust(session, group_id, user_id)
+                    reasons = link_reasons(incoming, group, rules, keys, evidence,
+                                           settings=sharing_settings(group.settings, trust.sharing_exemptions))
                     if reasons:
                         await mark_reasons(session, incoming, action.payload.get("edited", False),
                                            action.payload.get("update_id", 0), reasons)
@@ -182,7 +186,7 @@ class AdvertisingGuard:
                             sender_chat=bool(sender_chat(incoming)), message_violation=True)
                         if changed:
                             await apply_penalty(session, group, violation, await session.get(Member, (group_id, user_id)),
-                                                evidence={"message": incoming, "links": evidence})
+                                                evidence={"message": incoming, "links": evidence, "check_message_rules": True})
                     action.payload = {**action.payload, "evidence": evidence, "unresolved": unknown, "reasons": reasons}
                     action.state, action.error = "succeeded", "未能确认部分链接目标，未据此封禁" if unknown else ""
                 action.updated_at = now()

@@ -12,6 +12,7 @@ class PointsTrust:
     earned_points: int = 0
     active_days: int = 0
     level: int = 0
+    sharing_exemptions: tuple[str, ...] = ()
 
     @property
     def newcomer(self):
@@ -20,6 +21,9 @@ class PointsTrust:
     @property
     def advertising(self):
         return self.level >= 2
+
+    def summary(self):
+        return {"earned_points": self.earned_points, "active_days": self.active_days, "level": self.level}
 
 
 async def members_trust(session, group_id, user_ids, policy=None):
@@ -42,7 +46,8 @@ async def members_trust(session, group_id, user_ids, policy=None):
         level = 0
         if policy.enabled and policy.trust_enabled and identifier not in policy.trust_excluded_user_ids:
             level = int(earned >= policy.newcomer_exemption_points) + int(earned >= policy.advertising_exemption_points)
-        result[identifier] = PointsTrust(earned, active_days, level)
+        result[identifier] = PointsTrust(earned, active_days, level,
+            tuple(sorted(policy.sharing_exemptions)) if level >= 2 else ())
     return result
 
 
@@ -51,6 +56,21 @@ async def member_trust(session, group_id, user_id):
     if not policy.enabled or not policy.trust_enabled or user_id in policy.trust_excluded_user_ids:
         return PointsTrust()
     return (await members_trust(session, group_id, [user_id], policy)).get(user_id, PointsTrust())
+
+
+def sharing_settings(settings, exemptions=()):
+    """Apply configured sharing privileges without exempting target blacklists."""
+    result = dict(settings)
+    if "external_links" in exemptions:
+        result.update(external_group_ban=False, external_invite_ban=False, block_invites=False)
+    return result
+
+
+def sharing_rules(rules, exemptions=()):
+    if "domains" not in exemptions:
+        return rules
+    from purrai.business_rules import with_rules
+    return with_rules(rules, [rule for rule in rules if rule["kind"] != "block_domain"])
 
 
 async def exempt_review(session, review):

@@ -34,6 +34,7 @@ const aliases = reactive<Record<string, string>>({ signin: '', balance: '', rank
 const commandLabels: Record<string, string> = { signin: '签到口令', balance: '查询口令', ranking: '排行口令', packet: '红包口令', add: '管理员加分口令', subtract: '管理员扣分口令', lookup: '回复查询口令' }
 function settingsSnapshot() { return JSON.stringify({ config: settings.value?.config, excluded: excludedUserIds.value, aliases }) }
 function acceptSettings(value: { config: Settings; version: number }) {
+  value.config.sharing_exemptions ??= []
   settings.value = value
   excludedUserIds.value = value.config.trust_excluded_user_ids.join('\n')
   for (const key in aliases) aliases[key] = (value.config.commands[key] || []).join('\n')
@@ -162,8 +163,14 @@ useRefresh(load, () => props.refreshKey)
     <el-form-item label="按历史积分逐级豁免"><el-switch v-model="settings.config.trust_enabled" aria-label="按历史积分逐级豁免"/></el-form-item>
     <el-form-item label="新人限制豁免积分"><el-input-number v-model="settings.config.newcomer_exemption_points" :min="1" :max="9007199254740991" :precision="0" aria-label="新人限制豁免积分"/></el-form-item>
     <el-form-item label="AI 广告审核豁免积分"><el-input-number v-model="settings.config.advertising_exemption_points" :min="settings.config.newcomer_exemption_points" :max="9007199254740991" :precision="0" aria-label="AI 广告审核豁免积分"/></el-form-item>
+    <el-form-item label="高积分额外豁免">
+      <el-checkbox-group v-model="settings.config.sharing_exemptions" aria-label="高积分额外豁免">
+        <el-checkbox value="external_links">普通链接、外部频道和群邀请</el-checkbox>
+        <el-checkbox value="domains">域名限制</el-checkbox>
+      </el-checkbox-group>
+    </el-form-item>
     <el-form-item label="取消自动豁免的成员 ID"><el-input v-model="excludedUserIds" type="textarea" :rows="2" aria-label="取消自动豁免的成员 ID" placeholder="每行一个 Telegram 数字 ID"/></el-form-item>
-    <p class="muted config-wide">按本人在本群的历史最高积分判断，签到积分也计入；消费或扣分后仍保留资格。达到新人门槛解除新人限制，达到广告门槛后跳过 AI 广告审核及样本匹配。</p>
+    <p class="muted config-wide">按本人在本群的历史最高积分判断，签到积分也计入；消费或扣分后仍保留资格。达到新人门槛解除新人限制，达到广告门槛后跳过 AI 广告审核及样本匹配，并享有所选额外豁免。黑名单账号和指定推广目标、按钮、刷屏及人工处罚仍然生效。</p>
     <el-form-item v-for="(_, key) in aliases" :key="key" :label="commandLabels[key]"><el-input v-model="aliases[key]" type="textarea" :rows="2" :aria-label="commandLabels[key]" placeholder="每行一个口令，清空可停用"/></el-form-item>
     <p class="muted config-wide">每日额度按北京时间零点重置；延后结算的聊天积分归入发言当天。奖励或每日上限设为 0 可关闭对应加分；转发、重复内容、违规消息不加分。红包格式：口令 总积分 份数，回复某位群友时为专属红包。</p>
     <p class="muted config-wide">管理员回复群友消息，发送加分或扣分口令及正整数即可调整积分，口令与数字之间的空格可省略。所有群友都可用回复查询口令查看对方，不回复则查自己。口令留空可停用。</p>

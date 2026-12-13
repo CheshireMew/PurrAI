@@ -48,6 +48,7 @@ def assess(
     message_metrics: dict | None = None,
 ) -> dict:
     reasons, names, mute_reasons, hit_ids = [], [], [], []
+    sharing_reasons = []
     engine = BusinessEngine(rules)
     body_text = engine.view("s_auth", text)
     body_discussion = engine.condition("communication_context", text)
@@ -170,14 +171,18 @@ def assess(
                                and normalize(r["value"]).lstrip("@") == username)
         blocked_domains = [r for r in active if r["kind"] == "block_domain" and domain_matches(host, r["value"])]
         if blocked_domains:
-            reasons.append(f"禁止域名：{host}")
+            reason = f"禁止域名：{host}"
+            reasons.append(reason)
+            sharing_reasons.append(reason)
             hit_ids.extend(r["id"] for r in blocked_domains if r.get("id"))
         if (
             settings.get("block_invites")
             and host in ("t.me", "telegram.me")
             and (path.startswith("/+") or path.startswith("/joinchat/"))
         ):
-            reasons.append("群邀请链接")
+            reason = "群邀请链接"
+            reasons.append(reason)
+            sharing_reasons.append(reason)
         if newcomer and settings.get("newcomer_links"):
             reasons.append("新成员限制期发送链接")
     if contact:
@@ -198,7 +203,8 @@ def assess(
         ban_reasons.extend(reason for reason in bio_reasons if reason.action == "ban")
     return {"reasons": unique_reasons(reasons), "name_reasons": unique_reasons(names), "bio_reasons": bio_reasons,
             "mute_reasons": list(dict.fromkeys(mute_reasons)), "ban_reasons": ban_reasons,
-            "rule_ids": list(dict.fromkeys(hit_ids)), "message_emoji_hit": emoji_hit}
+            "rule_ids": list(dict.fromkeys(hit_ids)), "message_emoji_hit": emoji_hit,
+            "sharing_reasons": sharing_reasons}
 
 
 def assess_biography(value, rules, settings, personal_chat=None):

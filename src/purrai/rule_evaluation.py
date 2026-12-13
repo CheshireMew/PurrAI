@@ -16,7 +16,7 @@ from purrai.sender_identity import sender_name
 from purrai.message_identity import message_sender
 from purrai.solicitation_rules import contact_should_block
 from purrai.sender_profile import attach, personal_channel, profile_text
-from purrai.points_trust import member_trust
+from purrai.points_trust import member_trust, sharing_rules, sharing_settings
 from purrai.message_parts import has_document, message_entities
 
 
@@ -32,14 +32,16 @@ class MessageAssessment:
     sender_profile: dict
     newcomer_exempt: bool = False
     user_id: int = 0
+    sharing_exemptions: tuple[str, ...] = ()
 
     async def current(self, session, group):
+        trust = await member_trust(session, group.id, self.user_id)
         return (self.settings == group.settings and self.rules == await effective_rules(session, group.id)
-                and self.newcomer_exempt == (await member_trust(
-                    session, group.id, self.user_id)).newcomer)
+                and self.newcomer_exempt == trust.newcomer
+                and self.sharing_exemptions == trust.sharing_exemptions)
 
 
-def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exempt=False):
+def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exempt=False, sharing_exemptions=()):
     from purrai.message_emoji import metrics
     text, urls = message_content(message)
     sender = message_sender(message)
@@ -48,17 +50,20 @@ def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exemp
                 sender_bio=profile_text(message), sender_personal_chat=personal_channel(message),
                 contact=contact_should_block(message, settings, rules), source_titles=source_titles(message),
                 inline_buttons=has_inline_buttons(message), message_emoji_packs=emoji_packs, message_metrics=message_metrics)
-    profile = assess(text, urls, rules, settings, **args)
+    active_settings = sharing_settings(settings, sharing_exemptions)
+    active_rules = sharing_rules(rules, sharing_exemptions)
+    profile = assess(text, urls, active_rules, active_settings, **args)
     args.update(forwarded=bool(message.get("forward_origin") or message.get("forward_date")
                               or message.get("forward_from") or message.get("forward_from_chat")
                               or message.get("forward_sender_name")),
                 mentioned_users=[entity.get("user", {}) for entity in
                                  message_entities(message)
                                  if entity.get("type") == "text_mention"])
-    result = MessageAssessment(settings, rules, profile, assess(text, urls, rules, settings, **args),
-                             assess(text, urls, rules, settings, newcomer=not newcomer_exempt, **args),
+    result = MessageAssessment(settings, rules, profile, assess(text, urls, active_rules, active_settings, **args),
+                             assess(text, urls, active_rules, active_settings, newcomer=not newcomer_exempt, **args),
                              content_digest(text) if text else "", similarity_signature(text),
-                             copy.deepcopy(message.get("_sender_profile") or {}), newcomer_exempt, sender.get("id", 0))
+                             copy.deepcopy(message.get("_sender_profile") or {}), newcomer_exempt, sender.get("id", 0),
+                             tuple(sharing_exemptions))
     return result
 
 
@@ -77,7 +82,7 @@ async def prepare_message(db, message, telegram=None):
     await attach(db, telegram, message, settings)
     packs = await resolve(db, telegram, message) if enabled(rules) else ()
     return await asyncio.to_thread(evaluate_message, message, settings, rules, emoji_packs=packs,
-                                   newcomer_exempt=trust.newcomer)
+                                   newcomer_exempt=trust.newcomer, sharing_exemptions=trust.sharing_exemptions)
 
 
 async def rule_penalty_applies(session, action, group):
@@ -143,7 +148,10 @@ async def message_penalty_applies(session, action, group):
         independent = await independent_target_rules(session, rules, group.id, message.get("message_id"))
         from purrai.message_emoji import cached_packs
         packs, _ = await cached_packs(session, message)
-        result = await execution.external(lambda: asyncio.to_thread(evaluate_message, message, settings, independent, emoji_packs=packs))
+        prior_trust = await member_trust(session, group.id, action.user_id)
+        result = await execution.external(lambda: asyncio.to_thread(
+            evaluate_message, message, settings, independent, emoji_packs=packs,
+            newcomer_exempt=prior_trust.newcomer, sharing_exemptions=prior_trust.sharing_exemptions))
         if not group.enabled or not group.approved:
             return False
         if (settings != group.settings or rules != await effective_rules(session, group.id)
@@ -155,18 +163,21 @@ async def message_penalty_applies(session, action, group):
         newcomer = await under_observation(session, group, member, message)
         # Recheck earned privileges after the external handoff, alongside rules.
         trust = await member_trust(session, group.id, action.user_id)
+        if (trust.newcomer, trust.sharing_exemptions) != (prior_trust.newcomer, prior_trust.sharing_exemptions):
+            continue
+        active_settings = sharing_settings(settings, trust.sharing_exemptions)
         ordinary = result.newcomer if newcomer and not trust.newcomer else result.ordinary
         target_reasons = blacklist_reasons(message, independent, settings=settings)
         from purrai.group_link_identity import own_channel_id
         from purrai.telegram_sources import channel_sources, external_channel_reasons
-        if settings.get("external_group_ban", True):
-            target_reasons += external_channel_reasons(channel_sources(message), group.id, settings, independent,
+        if active_settings.get("external_group_ban", True):
+            target_reasons += external_channel_reasons(channel_sources(message), group.id, active_settings, independent,
                                                       linked_channel_id=await own_channel_id(session, group.id))
-        if action.user_id and action.user_id < 0:
+        if action.user_id and (action.user_id < 0 or action.payload["message_evidence"].get("links")):
             from purrai.advertising_guard import link_reasons
             from purrai.group_link_identity import own_link_keys
             target_reasons += link_reasons(message, group, independent, await own_link_keys(session, group.id),
-                                          action.payload["message_evidence"].get("links", []))
+                                          action.payload["message_evidence"].get("links", []), settings=active_settings)
         ordinary["reasons"] += target_reasons
         ordinary["mute_reasons"] += [reason for reason in target_reasons if getattr(reason, "action", "") == "mute"]
         ordinary["ban_reasons"] += [reason for reason in target_reasons if classifies(reason, "ban", independent)]
