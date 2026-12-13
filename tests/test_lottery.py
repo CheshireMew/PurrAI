@@ -81,14 +81,14 @@ async def test_free_raffle_unique_members_and_manual_prize_delivery(client, env)
     await drain(service)
     results = [data["text"] for method, data in tg.calls if method == "send_message"]
     assert len(results) == 1 and "已开奖" in results[0]
+    assert "已发放" in results[0] and "联系" not in results[0]
+    assert f'tg://user?id={winners[0]["user_id"]}' in results[0]
     async with db.sessions() as session:
-        winner = await session.get(LotteryEntry, winners[0]["id"])
-        assert "已发放" in lottery.outcome(winner) and "联系" not in lottery.outcome(winner)
         assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 0
 
 
 async def test_paid_join_needs_only_entry_cost_and_cancel_refunds_once(client, env):
-    _, db, _, _ = env
+    _, db, tg, service = env
     await enable_points(client)
     await seed(db, balance=100)
     row = await operate(client, await create(client, entry_cost=100, min_balance=500), "publish")
@@ -101,6 +101,9 @@ async def test_paid_join_needs_only_entry_cost_and_cancel_refunds_once(client, e
         await cycle(session)
         assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 2
     assert await balance(db) == 100
+    await drain(service)
+    result, = [data["text"] for method, data in tg.calls if method == "send_message"]
+    assert "已取消" in result and "退" not in result
 
 
 async def test_refund_uses_original_receipt_after_unbinding(client, env):
@@ -177,7 +180,7 @@ async def test_legacy_requirements_do_not_block_free_entry_or_survive_reuse(clie
 
 
 async def test_target_count_draws_once_and_awards_points_atomically(client, env):
-    _, db, _, _ = env
+    _, db, tg, service = env
     await enable_points(client)
     for user in (42, 43, 44):
         await seed(db, user=user, balance=1000)
@@ -191,6 +194,10 @@ async def test_target_count_draws_once_and_awards_points_atomically(client, env)
     assert (receipts[-1]["state"], receipts[-1]["fulfilled"]) == (last["state"], last["fulfilled"])
     assert sum([await balance(db, user) for user in (42, 43, 44)]) == 3100
     await operate(client, detail, "draw", status=409)
+    await drain(service)
+    result, = [data["text"] for method, data in tg.calls if method == "send_message"]
+    assert "已开奖" in result and result.count("贡献奖励") == 1 and result.count("tg://user?id=") == 2
+    assert "200 积分已入账" in result and "报名成功" not in result
 
 
 @pytest.mark.parametrize("participants", [0, 1, 2])
@@ -243,7 +250,8 @@ async def test_large_draw_all_winners_recorded_points_settled_once_and_result_fi
     async with db.transaction() as session:
         stored = await session.get(Lottery, row["id"])
         stored.participant_count = 605
-        assert "共 602 个中奖名额" in public_rules(stored)
+        rules = public_rules(stored)
+        assert "× 101 份" in rules and "× 501 份" in rules and "中奖名额" not in rules
         await session.execute(LotteryEntry.__table__.insert(), [
             dict(lottery_id=row["id"], group_id=-1001, user_id=i, display_name=f"群友{i}", request_id=str(i),
                  day="2026-12-13", fee=0) for i in range(1, 606)])
@@ -258,7 +266,7 @@ async def test_large_draw_all_winners_recorded_points_settled_once_and_result_fi
         assert await session.scalar(select(func.sum(PointsAccount.balance))) == 101 * 30
     await drain(service)
     text = [data["text"] for method, data in tg.calls if method == "send_message"][-1]
-    assert "共 602 人中奖" in text and "月卡 · 501 份" in text and "我的参与" in text
+    assert "共 602 人中奖" in text and "月卡 · 501 份" in text and "查看自己的中奖结果" in text
     assert len(text.encode("utf-16-le")) <= 4096 * 2
 
 
@@ -398,11 +406,97 @@ async def test_buttons_check_group_membership_and_retry_after_lost_ack(client, e
     assert await balance(db) == 900
     assert await bot.callback(query)
     assert await balance(db) == 900
+    assert await bot.callback({**query, "id": "second-tap"})
     assert await bot.callback({**query, "id": "query-other-group", "message": {"chat": {"id": -1002}}})
     assert await balance(db) == 900
     await drain(service)
-    assert any("报名消耗 100" in data.get("text", "") for method, data in tg.calls)
+    card, receipt = [data for method, data in tg.calls if method == "send_message"]
+    assert "消耗 100 积分" in card["reply_markup"]["inline_keyboard"][0][0]["text"]
+    assert receipt["chat_id"] == -1001 and "群友甲" in receipt["text"] and "已成功报名" in receipt["text"]
+    assert "900" not in receipt["text"] and "退" not in receipt["text"]
+    answers = [data for method, data in tg.calls if method == "answer_callback_query"]
+    assert answers and all(not answer["show_alert"] for answer in answers)
+    assert not any(answer["text"] for answer in answers[1:-1])
     await bot.close()
+
+
+async def test_timed_card_and_history_are_concise_group_messages(client, env):
+    from datetime import datetime
+
+    _, db, tg, service = env
+    await enable_points(client)
+    await seed(db)
+    deadline = datetime(2099, 12, 17, tzinfo=lottery.BEIJING).timestamp()
+    row = await operate(client, await create(client, title="红包 <抽奖>", draw_mode="time", ends_at=deadline,
+        description="欢迎参加\n\nhttps://example.com/?a=1&b=2\n活动 <介绍>", entry_cost=256,
+        prizes=[{"name": "红包🧧", "quantity": 10}]), "publish")
+    await drain(service)
+    card, = [data for method, data in tg.calls if method == "send_message"]
+    text = card["text"]
+    assert card["parse_mode"] == "HTML" and card["link_preview_options"]["is_disabled"]
+    assert text.startswith("🎉 <b>红包 &lt;抽奖&gt;</b>")
+    assert text.index("红包🧧") < text.index("2099-12-17 00:00（北京时间）") < text.index("<blockquote expandable>")
+    assert "https://example.com/?a=1&amp;b=2" in text and "活动 &lt;介绍&gt;" in text
+    assert text.count("10") == 1 and "× 10 份" in text
+    assert all(word not in text for word in ("当前", "人参与", "剩余", "名额", "退", "发放", "进行中", "每人限报一次"))
+    join_button, mine_button = (line[0] for line in card["reply_markup"]["inline_keyboard"])
+    assert "消耗 256 积分" in join_button["text"] and "群里" in mine_button["text"]
+    bot = LotteryBot(db, tg)
+    query = {"from": {**USER, "first_name": "甲 <&>"}, "message": {"chat": {"id": -1001},
+             "is_topic_message": True, "message_thread_id": 123}}
+    try:
+        for key, button in (("empty", mine_button), ("signup", join_button), ("records", mine_button)):
+            event = {**query, "id": key, "data": button["callback_data"]}
+            await bot.callback(event)
+            await bot.callback(event)
+            await drain(service)
+        empty, signup, history = [data for method, data in tg.calls if method == "send_message"][1:]
+        assert "还没有参与记录" in empty["text"] and "已成功报名" in signup["text"] and "已报名" in history["text"]
+        for reply in (empty, signup, history):
+            assert reply["chat_id"] == -1001 and reply["message_thread_id"] == 123
+            assert 'href="tg://user?id=42">甲 &lt;&amp;&gt;</a>' in reply["text"]
+        assert await balance(db) == 744
+        await operate(client, row, "draw")
+        await drain(service)
+        result = [data for method, data in tg.calls if method == "send_message"][-1]
+        assert "🏆" in result["text"] and "甲 &lt;&amp;&gt;" in result["text"] and "红包🧧" in result["text"]
+        await bot.callback({**query, "id": "after", "data": mine_button["callback_data"]})
+        await drain(service)
+        after = [data for method, data in tg.calls if method == "send_message"][-1]
+        assert "抽中" in after["text"] and "红包🧧" in after["text"]
+        answers = [data for method, data in tg.calls if method == "answer_callback_query"]
+        assert len(answers) == 7 and all(not a["show_alert"] and not a["text"] for a in answers)
+    finally:
+        await bot.close()
+
+
+async def test_instant_draw_sends_one_result_per_click_to_group(client, env, monkeypatch):
+    _, db, tg, service = env
+    await enable_points(client)
+    await seed(db)
+    row = await operate(client, await create(client, mode="instant", entry_cost=50, daily_limit=3,
+        prizes=[{"name": "幸运奖", "kind": "points", "points": 30, "quantity": 2},
+                {"name": "月卡 & 礼包"}, {"name": "未中奖", "kind": "none", "quantity": 0}]), "publish")
+    await drain(service)
+    bot = LotteryBot(db, tg)
+    try:
+        for i in range(3):
+            monkeypatch.setattr(lottery.secrets, "randbelow", lambda _: i)
+            event = {"from": USER, "message": {"chat": {"id": -1001}}, "id": f"draw-{i}",
+                     "data": f"lot:join:{row['id']}"}
+            await bot.callback(event)
+            await bot.callback(event)
+            await drain(service)
+        card, points, manual, lost = [data for method, data in tg.calls if method == "send_message"]
+        assert "每人每天限 3 次" in card["text"] and "33.333333%" in card["text"]
+        assert "30 积分已入账" in points["text"] and "中奖啦" in points["text"]
+        assert "月卡 &amp; 礼包" in manual["text"] and "联系群管理员" in manual["text"]
+        assert "没抽中" in lost["text"]
+        assert all(d["chat_id"] == -1001 and "群友甲" in d["text"] for d in (points, manual, lost))
+        assert await balance(db) == 880
+        assert all(not d["show_alert"] and not d["text"] for m, d in tg.calls if m == "answer_callback_query")
+    finally:
+        await bot.close()
 
 
 async def test_notice_uncertain_delivery_not_repeated_and_result_survives(client, env):
@@ -539,7 +633,8 @@ async def test_lottery_list_command_and_rules_button_use_existing_event_routes(c
             "message": message(982, "群庆抽奖"), "data": f"lot:rules:{row['id']}"}
         await deliver(runtime, {"callback_query": query})
         await drain(service)
-        assert any("免费报名，每人一次机会" in data.get("text", "") for method, data in tg.calls)
+        card = [data for method, data in tg.calls if method == "send_message"][-1]
+        assert "每人限报一次" not in card["text"] and "免费报名" in card["reply_markup"]["inline_keyboard"][0][0]["text"]
         query.update(id="join-query", data=f"lot:join:{row['id']}")
         await deliver(runtime, {"callback_query": query})
         await deliver(runtime, {"callback_query": query})

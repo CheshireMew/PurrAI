@@ -59,9 +59,13 @@ async def require_row(session, group_id, identifier):
     return row
 
 
-async def notice(session, row, phase, key):
-    await enqueue(session, "lottery_notice", f"lottery:{row.id}:{phase}:{key}", row.group_id,
-                  payload={"lottery_id": row.id, "phase": phase, **({"entry_id": key} if phase == "winner" else {})})
+async def notice(session, row, phase, key, *, topic_id=None):
+    payload = {"lottery_id": row.id, "phase": phase}
+    if phase in ("participation", "winner"):
+        payload["entry_id"] = key
+    if topic_id:
+        payload["topic_id"] = topic_id
+    await enqueue(session, "lottery_notice", f"lottery:{row.id}:{phase}:{key}", row.group_id, payload=payload)
 
 
 async def points_available(session, group_id, config):
@@ -161,7 +165,7 @@ async def close(session, row):
     await notice(session, row, "result", "close")
 
 
-async def participate(session, row, user, request_id):
+async def participate(session, row, user, request_id, *, topic_id=None):
     """Caller holds the database writer lock; no network I/O inside this transaction."""
     previous = await session.scalar(select(LotteryEntry).where(
         LotteryEntry.lottery_id == row.id, LotteryEntry.request_id == request_id))
@@ -223,13 +227,14 @@ async def participate(session, row, user, request_id):
         if prize.kind != "none" and remaining[index] > 0:
             await award(session, entry, index, prize, account)
         row.draw_count += 1
-        if entry.state == "won" and prize.kind == "manual":
-            await notice(session, row, "winner", entry.id)
-        if entry.state == "won" and sum(remaining) == 1:
-            await close(session, row)
     await session.flush()
     if config.mode == "raffle" and config.draw_mode == "participants" and row.participant_count >= config.participant_target:
         await draw(session, row)
+    else:
+        # Commit the group response together with the entry. A replay returns above.
+        await notice(session, row, "winner" if entry.state == "won" else "participation", entry.id, topic_id=topic_id)
+        if config.mode == "instant" and entry.state == "won" and sum(remaining) == 1:
+            await close(session, row)
     return entry
 
 
@@ -284,15 +289,3 @@ async def cycle(session, limit=100, *, deadlines_only=False):
         return 0
     settled = await settle_batch(session, limit)
     return limit if len(rows) == 10 else settled
-
-
-def outcome(entry):
-    if entry.state == "won":
-        return f"恭喜抽中：{entry.prize_label}。" + (
-            f"奖励 {entry.reward_points} 积分{'已入账' if entry.fulfilled else '待入账，余额已满时请先腾出空间'}。"
-            if entry.reward_points else "奖品已发放。" if entry.fulfilled else "请联系群管理员领奖。")
-    if entry.state == "lost":
-        return "本次未中奖。" + (f"已消耗 {entry.fee} 积分。" if entry.fee else "")
-    if entry.state in ("refunded", "refund_pending"):
-        return "活动已取消。" + (f"报名积分 {entry.fee} {'已退回' if entry.state == 'refunded' else '待退回，余额达到上限时请先腾出空间'}。" if entry.fee else "")
-    return f"报名成功，每人一次机会。{'已扣除 ' + str(entry.fee) + ' 积分，未中奖不退。' if entry.fee else '本次不扣积分。'}"

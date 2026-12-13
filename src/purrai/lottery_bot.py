@@ -5,9 +5,10 @@ from purrai.action_delivery import deliver_once
 from purrai.action_queue import enqueue
 from purrai.errors import ManagementError
 from purrai.group_menu import matched_action
-from purrai.lottery import deadline_reached, due, outcome, participate, remaining_prizes, require_row, sold_out
-from purrai.lottery_messages import entry_summary, keyboard, public_result, public_rules
+from purrai.lottery import deadline_reached, due, participate, remaining_prizes, require_row, sold_out
+from purrai.lottery_messages import keyboard, participation_message, personal_history, public_result, public_rules
 from purrai.models import Action, Group, Lottery, LotteryEntry, now
+from purrai.sender_identity import sender_name
 
 
 class LotteryBot:
@@ -43,11 +44,13 @@ class LotteryBot:
         if not data.startswith("lot:"):
             return False
         parts = data.split(":")
-        group_id = query.get("message", {}).get("chat", {}).get("id")
-        user, answer = query.get("from", {}), "此抽奖按钮已失效。"
+        message = query.get("message", {})
+        group_id = message.get("chat", {}).get("id")
+        topic_id = message.get("message_thread_id") if message.get("is_topic_message") else None
+        user, answer = query.get("from", {}), ""
         try:
             if len(parts) != 3 or parts[1] not in ("join", "mine", "rules", "page") or not group_id or not user.get("id") or user.get("is_bot"):
-                raise ManagementError(403, answer)
+                raise ManagementError(403, "此抽奖按钮已失效。")
             async with self.db.sessions() as session:
                 group = await session.get(Group, group_id)
                 if not group or not group.approved:
@@ -56,11 +59,10 @@ class LotteryBot:
                     await require_row(session, group_id, parts[2])
             if parts[1] == "page":
                 if not parts[2].isdecimal() or len(parts[2]) > 8 or int(parts[2]) < 1:
-                    raise ManagementError(400, answer)
+                    raise ManagementError(400, "此抽奖按钮已失效。")
                 async with self.db.transaction() as session:
                     await enqueue(session, "lottery_notice", f"lottery-page:{query['id']}", group_id,
                         payload={"phase": "list", "page": int(parts[2]), "message_id": query["message"].get("message_id")})
-                answer = f"正在查看第 {int(parts[2])} 页。"
             elif parts[1] == "rules":
                 async with self.db.transaction() as session:
                     row = await require_row(session, group_id, parts[2])
@@ -68,8 +70,7 @@ class LotteryBot:
                             row.config["mode"] == "instant" and not any(await remaining_prizes(session, row))):
                         raise ManagementError(409, "本场已截止，请发送 /lottery 查看进行中的活动。")
                     await enqueue(session, "lottery_notice", f"lottery-rules:{query['id']}", group_id,
-                        payload={"lottery_id": parts[2], "phase": "rules"})
-                answer = "完整规则已安排发送到群内，请核对后参与。"
+                        payload={"lottery_id": parts[2], "phase": "rules", "topic_id": topic_id})
             elif parts[1] == "join":
                 member = await self.tg.call("get_chat_member", chat_id=group_id, user_id=user["id"])
                 if not (member["status"] in ("member", "creator", "administrator")
@@ -77,18 +78,16 @@ class LotteryBot:
                     raise ManagementError(403, "只有仍在本群的成员可以参与")
                 async with self.db.transaction() as session:
                     row = await require_row(session, group_id, parts[2])
-                    entry = await participate(session, row, user, query["id"])
-                    answer = outcome(entry)
+                    await participate(session, row, user, query["id"], topic_id=topic_id)
             else:
-                async with self.db.sessions() as session:
-                    entries = (await session.scalars(select(LotteryEntry).where(
-                        LotteryEntry.lottery_id == parts[2], LotteryEntry.user_id == user["id"])
-                        .order_by(LotteryEntry.created_at.desc(), LotteryEntry.id).limit(3))).all()
-                    answer = ("最近的参与记录：\n" + "\n".join(map(entry_summary, entries))
-                              if entries else "你还没有参加此活动。")
+                async with self.db.transaction() as session:
+                    await enqueue(session, "lottery_notice", f"lottery-mine:{query['id']}", group_id, user["id"],
+                        payload={"lottery_id": parts[2], "phase": "mine", "topic_id": topic_id,
+                                 "display_name": sender_name(user, limit=60)})
         except ManagementError as exc:
+            # Only the person who tapped should see errors such as their current balance.
             answer = str(exc)
-        await self.answers.send(query["id"], answer, show_alert=True)
+        await self.answers.send(query["id"], answer)
         return True
 
     async def close(self):
@@ -119,7 +118,7 @@ async def list_activities(call, session, action, group):
     query = select(Lottery).where(Lottery.group_id == group.id, Lottery.state == "open",
         ~deadline_reached(), ~sold_out()).order_by(Lottery.created_at.desc(), Lottery.id)
     rows = (await session.scalars(query.offset((page - 1) * 10).limit(11))).all()
-    text = "本群进行中的抽奖\n点击活动查看完整规则后再参与。" if rows else "本页暂无进行中的抽奖。" if page > 1 else "本群暂时没有进行中的抽奖。"
+    text = "🎉 本群进行中的抽奖" if rows else "本页暂无进行中的抽奖。" if page > 1 else "本群暂时没有进行中的抽奖。"
     buttons = [[{"text": row.config["title"], "callback_data": f"lot:rules:{row.id}"}] for row in rows[:10]]
     navigation = []
     if page > 1:
@@ -169,12 +168,15 @@ async def process_notice(call, session, action, group):
         await deliver_once(call, session, action, "edit_message_reply_markup", chat_id=group.id,
             message_id=action.payload["message_id"], reply_markup=keyboard(row))
         return
-    if phase == "winner":
+    if phase in ("participation", "winner"):
         entry = await session.get(LotteryEntry, action.payload["entry_id"])
-        if not entry or entry.fulfilled:
+        if not entry or entry.lottery_id != row.id or (row.config["mode"] == "raffle" and row.state != "open"):
             action.state = "cancelled"
             return
-        text = f"{row.config['title']}\n{entry.display_name[:60]}（{entry.user_id}）抽中：{entry.prize_label}\n请联系群管理员领奖。"
+        text = participation_message(row, entry)
+        markup = None
+    elif phase == "mine":
+        text = await personal_history(session, row, action.user_id, action.payload["display_name"])
         markup = None
     elif phase in ("announcement", "rules"):
         remaining = await remaining_prizes(session, row)
@@ -188,7 +190,10 @@ async def process_notice(call, session, action, group):
     else:
         action.state = "cancelled"
         return
-    response = await deliver_once(call, session, action, "send_message", chat_id=group.id, text=text, reply_markup=markup)
+    options = {"message_thread_id": action.payload["topic_id"]} if action.payload.get("topic_id") else {}
+    response = await deliver_once(call, session, action, "send_message", chat_id=group.id, text=text,
+        parse_mode="HTML", link_preview_options={"is_disabled": True}, reply_markup=markup,
+        disable_notification=phase in ("participation", "mine"), **options)
     if phase == "announcement" and response.get("message_id"):
         row.message_id = response["message_id"]
     if phase in ("announcement", "rules") and row.state != "open":

@@ -1,5 +1,6 @@
-"""Public rules and results use the exact saved configuration."""
+"""Telegram lottery cards and receipts use HTML. Private admin panels use plain text."""
 from datetime import datetime
+from html import escape
 
 from sqlalchemy import select
 
@@ -17,17 +18,90 @@ def reward_label(points, fulfilled):
     return "已发放" if fulfilled else "待管理员发放"
 
 
+def mention(user_id, name):
+    label = " ".join(name.split())[:60] or "群友"
+    return f'<a href="tg://user?id={int(user_id)}">{escape(label)}</a>'
+
+
+def prize_status(entry):
+    if not entry.reward_points and not entry.fulfilled:
+        return "请联系群管理员领奖"
+    return reward_label(entry.reward_points, entry.fulfilled)
+
+
 def entry_summary(entry):
-    if entry.state == "refunded":
-        return f"已退回 {entry.fee} 报名积分" if entry.fee else "活动已取消"
-    if entry.state == "refund_pending":
-        return f"待退回 {entry.fee} 报名积分"
+    if entry.state in ("refunded", "refund_pending"):
+        return "活动已取消"
     if entry.state != "won":
         return ENTRY_STATES[entry.state]
-    return f"已中奖：{entry.prize_label[:20]} · {reward_label(entry.reward_points, entry.fulfilled)}"
+    return f"抽中 <b>{escape(entry.prize_label)}</b> · {reward_label(entry.reward_points, entry.fulfilled)}"
+
+
+def participation_message(row, entry):
+    who = mention(entry.user_id, entry.display_name)
+    title = f"<b>{escape(row.config['title'])}</b>"
+    if entry.state == "joined":
+        return f"🎟 {who} 已成功报名「{title}」，祝你好运！"
+    if entry.state == "lost":
+        return f"🎲 {who} 参与了「{title}」，这次没抽中。"
+    return f"🎉 {title} · 中奖啦！\n恭喜 {who} 抽中 <b>{escape(entry.prize_label)}</b>！\n{prize_status(entry)}"
+
+
+async def personal_history(session, row, user_id, name):
+    entries = (await session.scalars(select(LotteryEntry).where(
+        LotteryEntry.lottery_id == row.id, LotteryEntry.user_id == user_id)
+        .order_by(LotteryEntry.created_at.desc(), LotteryEntry.id).limit(3))).all()
+    header = f"🎟 {mention(user_id, name)} · <b>{escape(row.config['title'])}</b>"
+    if not entries:
+        return f"{header}\n还没有参与记录。"
+    return "\n".join([header, *(f"・{entry_summary(entry)}" for entry in entries)])
+
+
+def schedule(config):
+    if config["draw_mode"] == "time":
+        label = "定时开奖" if config["mode"] == "raffle" else "定时结束"
+        stamp = datetime.fromtimestamp(config["ends_at"], BEIJING).strftime("%Y-%m-%d %H:%M") if config["ends_at"] else "待设置"
+        return f"{label} · {stamp}（北京时间）"
+    if config["draw_mode"] == "participants":
+        return f"满 {config['participant_target']} 人自动开奖"
+    return "管理员手动开奖" if config["mode"] == "raffle" else "管理员手动结束"
+
+
+def prize_label(prize):
+    return prize["name"] + (f"（{prize['points']} 积分）" if prize["kind"] == "points" else "")
+
+
+def probability(prize, total_weight):
+    return f"{prize['weight'] / total_weight * 100:.6f}".rstrip("0").rstrip(".") + "%"
 
 
 def public_rules(row, remaining=None):
+    config = row.config
+    instant = config["mode"] == "instant"
+    lines = [f"🎉 <b>{escape(config['title'])}</b>", ""]
+    total_weight = sum(p["weight"] for p in config["prizes"])
+    for index, prize in enumerate(config["prizes"]):
+        label = escape(prize_label(prize))
+        if prize["kind"] == "none":
+            lines.append(f"🎲 {label} · {probability(prize, total_weight)}")
+        elif instant:
+            left = remaining[index] if remaining is not None else prize["quantity"]
+            stock = f"剩 {left} 份 · {probability(prize, total_weight)}" if left else "已抽完"
+            lines.append(f"🎁 <b>{label}</b> · {stock}")
+        else:
+            lines.append(f"🎁 <b>{label}</b> × {prize['quantity']} 份")
+    lines.append(f"\n⏰ {schedule(config)}")
+    if instant:
+        lines.append(f"⚡ 即抽即开 · 每人每天限 {config['daily_limit']} 次")
+        if remaining is not None and any(not left and p["quantity"] for left, p in zip(remaining, config["prizes"])):
+            lines.append("抽到已领完的奖品算未中奖。")
+    if description := config["description"].strip():
+        tag = "blockquote expandable" if description.count("\n") >= 3 or len(description) > 100 else "blockquote"
+        lines.append(f"\n<{tag}>{escape(description)}</blockquote>")
+    return "\n".join(lines)
+
+
+def admin_summary(row, remaining):
     config = row.config
     lines = [config["title"], state_label(row.state)]
     if config["description"]:
@@ -35,27 +109,14 @@ def public_rules(row, remaining=None):
     cost = config["entry_cost"]
     lines.append(f"每次消耗 {cost} 积分" if config["mode"] == "instant" else (
         f"报名消耗 {cost} 积分，每人一次机会，未中奖不退" if cost else "免费报名，每人一次机会"))
-    if config["draw_mode"] == "time":
-        label = "定时开奖" if config["mode"] == "raffle" else "定时结束"
-        stamp = datetime.fromtimestamp(config["ends_at"], BEIJING).strftime("%Y-%m-%d %H:%M") if config["ends_at"] else "待设置"
-        lines.append(f"{label} · {stamp}（北京时间）")
-    elif config["draw_mode"] == "participants":
-        lines.append(f"满 {config['participant_target']} 人自动开奖")
-    else:
-        lines.append("管理员手动开奖" if config["mode"] == "raffle" else "管理员手动结束")
+    lines.append(schedule(config))
     lines.append(f"当前 {row.participant_count} 人参与" + (f"，已抽 {row.draw_count} 次" if config["mode"] == "instant" else ""))
     lines.append("奖品：")
     total_weight = sum(p["weight"] for p in config["prizes"])
     for index, prize in enumerate(config["prizes"]):
-        label = prize["name"] + (f"（{prize['points']} 积分）" if prize["kind"] == "points" else "")
-        count = f" · {prize['quantity']} 份" if prize["kind"] != "none" else ""
-        if remaining is not None and prize["kind"] != "none":
-            count = f" · 剩余 {remaining[index]}/{prize['quantity']} 份"
-        probability = ""
-        if config["mode"] == "instant":
-            percent = f"{prize['weight'] / total_weight * 100:.6f}".rstrip("0").rstrip(".")
-            probability = f" · 概率 {percent}%"
-        lines.append(label + count + probability)
+        count = f" · 剩余 {remaining[index]}/{prize['quantity']} 份" if prize["kind"] != "none" else ""
+        odds = f" · 概率 {probability(prize, total_weight)}" if config["mode"] == "instant" else ""
+        lines.append(prize_label(prize) + count + odds)
     if config["mode"] == "instant":
         lines.append(f"每人每天最多 {config['daily_limit']} 次，北京时间零点重置。每次独立随机。奖品领完后对应概率计为未中奖，其余概率不变。全部领完后自动结束。")
     else:
@@ -71,50 +132,55 @@ def public_rules(row, remaining=None):
 def keyboard(row):
     buttons = []
     if row.state == "open" and not due(row):
-        label = f"消耗 {row.config['entry_cost']} 积分抽一次" if row.config["mode"] == "instant" else (
-            f"消耗 {row.config['entry_cost']} 积分报名" if row.config["entry_cost"] else "免费参与抽奖")
-        buttons.append([{"text": label, "callback_data": f"lot:join:{row.id}"}])
-    buttons.append([{"text": "我的参与 / 中奖记录", "callback_data": f"lot:mine:{row.id}"}])
+        label = "🎲 抽一次" if row.config["mode"] == "instant" else "🎟 立即报名"
+        cost = row.config["entry_cost"]
+        label = f"{label} · 消耗 {cost} 积分" if cost else "🎟 免费报名"
+        buttons.append([{"text": label, "style": "success", "callback_data": f"lot:join:{row.id}"}])
+    buttons.append([{"text": "📋 在群里查我的抽奖记录", "callback_data": f"lot:mine:{row.id}"}])
     return {"inline_keyboard": buttons}
 
 
 async def public_result(session, row):
-    lines = [row.config["title"], STATES[row.state], f"共 {row.participant_count} 人参与"]
+    title = escape(row.config["title"])
+    status = STATES[row.state]
     if row.state == "cancelled":
-        if not row.config["entry_cost"] or not row.participant_count:
-            return "\n".join(lines)
-        lines.append("本场已取消，报名积分将原路退回。")
-        pending = await session.scalar(select(LotteryEntry.id).where(
-            LotteryEntry.lottery_id == row.id, LotteryEntry.state == "refund_pending").limit(1))
-        if pending:
-            lines.append("报名积分正在分批退回。余额达到上限的账户，会在余额降低后自动补发。")
-    elif row.config["mode"] == "raffle":
+        return f"📢 <b>{title}</b> {status}"
+    if row.config["mode"] == "raffle":
+        lines = [f"🏆 <b>{title} · {status}</b>", ""]
         if not row.draw_count:
-            lines.append("本场无人报名，未发放奖品。")
+            lines.append("本场无人报名。")
         else:
             lines.extend(await winner_lines(session, row))
     else:
+        lines = [f"🎲 <b>{title} · {status}</b>"]
         if not any(await remaining_prizes(session, row)):
             lines.append("奖品已全部抽完。")
-        lines.append(f"共完成 {row.draw_count} 次即时抽奖。已完成的抽奖保留结果，结束活动不退回已消耗积分。")
     return "\n".join(lines)
 
 
 async def winner_lines(session, row):
     # Keep a single reliable delivery. Reserve space for the title and result header.
-    available = 3800
+    available = 3700
     lines = []
+    previous = None
     query = select(LotteryEntry).where(LotteryEntry.lottery_id == row.id, LotteryEntry.state == "won")
-    winners = await session.stream_scalars(query.order_by(LotteryEntry.prize_index, LotteryEntry.id)
+    winners = await session.stream_scalars(query.order_by(LotteryEntry.prize_index, LotteryEntry.fulfilled, LotteryEntry.id)
                                           .execution_options(yield_per=64))
     try:
         async for entry in winners:
-            reward = reward_label(entry.reward_points, entry.fulfilled)
-            line = f"{entry.display_name[:30]}（{entry.user_id}）：{entry.prize_label} · {reward}"
-            available -= len(line.encode("utf-16-le")) // 2 + 1
+            group = entry.prize_index, entry.fulfilled
+            if group != previous:
+                header = f"🎁 <b>{escape(entry.prize_label)}</b> · {prize_status(entry)}"
+                available -= len(header.encode("utf-16-le")) // 2 + 3
+                if previous is not None:
+                    lines.append("")
+                lines.extend((header, ""))
+            who = mention(entry.user_id, entry.display_name)
+            available -= len(who.encode("utf-16-le")) // 2 + 1
             if available < 0:
                 break
-            lines.append(line)
+            lines[-1] += ("、" if group == previous else "") + who
+            previous = group
         else:
             return lines
     finally:
@@ -124,6 +190,5 @@ async def winner_lines(session, row):
     summary = []
     for prize, count in zip(row.config["prizes"], counts):
         if count:
-            amount = f"（{prize['points']} 积分）" if prize["points"] else ""
-            summary.append(f"{prize['name']}{amount} · {count} 份")
-    return [f"共 {sum(counts)} 人中奖", *summary, "点击下方「我的参与 / 中奖记录」查看个人结果。"]
+            summary.append(f"🎁 {escape(prize_label(prize))} · {count} 份")
+    return [f"共 {sum(counts)} 人中奖", *summary, "\n点击下方按钮查看自己的中奖结果。"]

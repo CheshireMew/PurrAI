@@ -6,7 +6,7 @@ from purrai.admin_labels import STATE
 from purrai.bot_common import button
 from purrai.errors import ManagementError
 from purrai.lottery import BEIJING
-from purrai.lottery_messages import public_rules, reward_label, state_label
+from purrai.lottery_messages import admin_summary, reward_label, state_label
 from purrai.lottery_schemas import LotteryConfig, LotteryOperation, LotterySave
 from purrai.models import now
 
@@ -48,7 +48,7 @@ class LotteryPanels:
         if row["opened_at"] and row["state"] != "settling" and not any(d["state"] == "pending" for d in row["deliveries"]):
             buttons.append(button("重新发送公告 / 结果", "lottery_confirm", operation="announce", **data))
         buttons.append(button("复用配置，新建一场", "lottery_execute", operation="copy", **data))
-        text = public_rules(SimpleNamespace(**row), row["remaining"])
+        text = admin_summary(SimpleNamespace(**row), row["remaining"])
         if row["entries"]:
             text += "\n\n中奖记录："
             for entry in row["entries"]:
