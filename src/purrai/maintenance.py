@@ -23,7 +23,7 @@ class Maintenance:
         async with self.db.transaction() as session:
             return await work(session)
 
-    async def _periodic(self, deadlines, name, work, batch=None):
+    async def _periodic(self, deadlines, name, work, batch=None, *, interval=30):
         if now() < deadlines.get(name, 0):
             return
         try:
@@ -36,7 +36,7 @@ class Maintenance:
         else:
             # A full batch means more eligible work may remain. Share the
             # next loop with other jobs instead of sleeping a full interval.
-            deadlines[name] = now() if batch and count is not None and count >= batch else now() + 30
+            deadlines[name] = now() if batch and count is not None and count >= batch else now() + interval
 
     async def cleanup_loop(self):
         from purrai.points_rewards import refund_expired
@@ -46,8 +46,13 @@ class Maintenance:
 
         deadlines = {}
         model_diagnostics = ModelDiagnostics(self.settings)
+
+        async def check_deadlines(session):
+            return await lottery_cycle(session, deadlines_only=True)
+
         while True:
             try:
+                await self._periodic(deadlines, "定时开奖", lambda: self._database_work(check_deadlines), 100, interval=1)
                 await self._periodic(deadlines, "积分红包退款", lambda: self._database_work(refund_expired), 100)
                 await self._periodic(deadlines, "抽奖维护", lambda: self._database_work(lottery_cycle), 100)
                 await self._periodic(deadlines, "指纹清理", lambda: self._database_work(prune_expired_fingerprints))

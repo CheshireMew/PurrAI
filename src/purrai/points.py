@@ -54,6 +54,8 @@ class PointsLedger:
             PointsEntry.group_id == group_id, PointsEntry.request_id == request_id))
         if row and row.intent != intent:
             raise ManagementError(409, "请求编号已用于其他积分操作")
+        if not row and request_id.startswith(("lottery-fee:", "lottery-refund:", "lottery-prize:")):
+            raise ManagementError(409, "此请求编号保留给抽奖流水，请更换编号")
         return row.result if row else None
 
     @staticmethod

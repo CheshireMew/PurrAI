@@ -27,7 +27,14 @@ async def user_account(session, group_id, user):
 async def credit(session, account, delta, key, kind, reason, actor=0):
     existing = await session.scalar(select(PointsEntry).where(
         PointsEntry.group_id == account.group_id, PointsEntry.request_id == key))
+    if existing and existing.kind != kind and kind in ("lottery_refund", "lottery_prize"):
+        # Manual adjustments could occupy these keys before the prefix was reserved.
+        key = f"{key}:settlement:{existing.id}"
+        existing = await session.scalar(select(PointsEntry).where(
+            PointsEntry.group_id == account.group_id, PointsEntry.request_id == key))
     if existing:
+        if (existing.kind, existing.account_id, existing.delta, existing.actor_id) != (kind, account.id, delta, actor):
+            raise ManagementError(409, "请求编号已用于其他积分操作")
         return existing.result
     return await PointsLedger.apply_delta(session, account, delta, actor, key, kind, reason,
                                           {"account_id": account.id, "delta": delta})

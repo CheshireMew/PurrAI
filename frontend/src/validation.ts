@@ -2,9 +2,9 @@ import { catalog } from './catalog'
 
 // Display names for API form fields, never matching or enforcement rules.
 const names: Record<string, string> = {
-  title: '活动标题', description: '活动说明', mode: '方式', entry_cost: '每次消耗积分', min_balance: '参与前积分门槛',
-  active_window_days: '统计天数', min_active_days: '至少活跃天数', draw_mode: '开奖或结束方式', ends_at: '结束时间',
-  participant_target: '开奖人数', min_participants: '最低成团人数', daily_limit: '每日抽奖次数', prizes: '奖品',
+  title: '活动标题', description: '活动说明', mode: '方式', entry_cost: '每次消耗积分',
+  draw_mode: '开奖或结束方式', ends_at: '开奖或结束时间', participant_target: '开奖人数',
+  daily_limit: '每日抽奖次数', prizes: '奖品',
   name: '名称', kind: '类型', points: '积分', quantity: '数量', weight: '概率权重', config: '设置',
   batch_key: '批次编号', source: '数据来源', rows: '积分记录', source_key: '来源编号', display_name: '昵称',
   user_id: 'Telegram 数字 ID', source_rank: '原排名', note: '备注', delta: '变动积分', reason: '原因', version: '数据版本',

@@ -1,6 +1,5 @@
 """Lottery configuration, money movements, draws, reuse and recovery."""
 import asyncio
-from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
@@ -8,10 +7,13 @@ from sqlalchemy import func, select
 from conftest import drain, message
 from purrai import lottery
 from purrai.db import Database
-from purrai.lottery import BEIJING, cycle, participate
+from purrai.errors import ManagementError
+from purrai.lottery import cycle, participate
 from purrai.lottery_bot import LotteryBot
-from purrai.models import Lottery, LotteryEntry, PointsAccount, PointsDaily, PointsEntry, now
-from purrai.points_rewards import user_account
+from purrai.lottery_messages import entry_summary, public_rules
+from purrai.management import Management
+from purrai.models import Lottery, LotteryEntry, PointsAccount, PointsEntry, now
+from purrai.points_rewards import credit, user_account
 from purrai.points_schemas import MAX_POINTS
 
 BASE = "/api/groups/-1001/lotteries"
@@ -68,63 +70,110 @@ async def test_free_raffle_unique_members_and_manual_prize_delivery(client, env)
     a, repeated = await join(db, row), await join(db, row, key="another-click")
     assert a["id"] == repeated["id"]
     await join(db, row, user=43)
-    row = await operate(client, row, "draw")
+    await operate(client, row, "draw", status=409, expected_participants=1)
+    row = await operate(client, row, "draw", expected_participants=2)
     assert row["state"] == "drawn" and row["participant_count"] == 2
     detail = (await client.get(f"{BASE}/{row['id']}")).json()
     winners = [entry for entry in detail["entries"] if entry["state"] == "won"]
     assert len(winners) == 1 and not winners[0]["fulfilled"]
-    await operate(client, row, "fulfill", entry_id=winners[0]["id"])
+    fulfilled = await operate(client, row, "fulfill", entry_id=winners[0]["id"])
+    await operate(client, fulfilled, "fulfill", entry_id=winners[0]["id"], status=409)
     await drain(service)
-    assert any("已开奖" in data.get("text", "") for method, data in tg.calls if method == "send_message")
+    results = [data["text"] for method, data in tg.calls if method == "send_message"]
+    assert len(results) == 1 and "已开奖" in results[0]
     async with db.sessions() as session:
+        winner = await session.get(LotteryEntry, winners[0]["id"])
+        assert "已发放" in lottery.outcome(winner) and "联系" not in lottery.outcome(winner)
         assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 0
 
 
-async def test_paid_join_gate_does_not_charge_gate_and_cancel_refunds_once(client, env):
+async def test_paid_join_needs_only_entry_cost_and_cancel_refunds_once(client, env):
     _, db, _, _ = env
     await enable_points(client)
-    await seed(db, balance=500)
+    await seed(db, balance=100)
     row = await operate(client, await create(client, entry_cost=100, min_balance=500), "publish")
     await asyncio.gather(join(db, row, key="click-one"), join(db, row, key="click-two"))
-    assert await balance(db) == 400
+    assert await balance(db) == 0
     cancelled = await operate(client, row, "cancel", key="cancel-one")
-    assert await balance(db) == 500
+    assert await balance(db) == 100
     assert await operate(client, row, "cancel", key="cancel-one") == cancelled
     async with db.transaction() as session:
         await cycle(session)
         assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 2
-    assert await balance(db) == 500
+    assert await balance(db) == 100
 
 
-async def test_insufficient_balance_or_gate_never_charges(client, env):
+async def test_refund_uses_original_receipt_after_unbinding(client, env):
+    _, db, _, _ = env
+    await enable_points(client)
+    await seed(db, balance=500)
+    row = await operate(client, await create(client, entry_cost=100), "publish")
+    await join(db, row)
+    async with db.sessions() as session:
+        account = await session.scalar(select(PointsAccount))
+    response = await client.put(f"/api/groups/-1001/points/{account.id}/identity",
+        json={"user_id": None, "display_name": "原账户", "reason": "修正绑定", "version": account.version},
+        headers={"Idempotency-Key": "lottery-unbind-user"})
+    assert response.status_code == 200
+    await operate(client, row, "cancel")
+    async with db.sessions() as session:
+        assert (await session.scalars(select(PointsAccount.id))).all() == [account.id]
+        assert (await session.get(PointsAccount, account.id)).balance == 500
+        assert await session.scalar(select(PointsEntry.account_id).where(PointsEntry.kind == "lottery_refund")) == account.id
+
+
+@pytest.mark.parametrize("operation,kind,expected", [("cancel", "refund", 1000), ("draw", "prize", 958)])
+async def test_unrelated_ledger_key_cannot_swallow_settlement(client, env, operation, kind, expected):
+    _, db, _, _ = env
+    await enable_points(client)
+    await seed(db)
+    row = await operate(client, await create(client, entry_cost=100,
+        prizes=[{"kind": "points", "name": "幸运积分", "points": 58}]), "publish")
+    entry = await join(db, row)
+    key = f"lottery-{kind}:{entry['id']}"
+    async with db.transaction() as session:
+        other = await user_account(session, -1001, {"id": 77, "first_name": "其他账户"})
+        await credit(session, other, 3, key, "adjustment", "历史手工操作")
+        account_id, version = other.id, other.version
+    blocked = await client.post(f"/api/groups/-1001/points/{account_id}/adjust",
+        json={"delta": 1, "reason": "手工操作", "version": version}, headers={"Idempotency-Key": key + "-new"})
+    assert blocked.status_code == 409
+    result = await operate(client, row, operation)
+    assert await operate(client, row, operation) == result
+    async with db.transaction() as session:
+        assert await cycle(session) == 0
+        assert await session.scalar(select(func.count()).select_from(PointsEntry).where(
+            PointsEntry.kind == f"lottery_{kind}")) == 1
+    assert await balance(db, 77) == 3 and await balance(db) == expected
+
+
+async def test_insufficient_balance_for_entry_fee_never_charges(client, env):
     _, db, _, _ = env
     await enable_points(client)
     await seed(db, balance=90)
     row = await operate(client, await create(client, entry_cost=100, min_balance=500), "publish")
-    from purrai.errors import ManagementError
-    with pytest.raises(ManagementError, match="至少需要 500"):
+    with pytest.raises(ManagementError, match="参与需要 100"):
         await join(db, row)
     assert await balance(db) == 90
     assert not (await client.get(f"{BASE}/{row['id']}")).json()["entries"]
 
 
-async def test_recent_active_days_can_be_combined_with_free_and_points_gate(client, env):
+async def test_legacy_requirements_do_not_block_free_entry_or_survive_reuse(client, env):
     _, db, _, _ = env
-    await enable_points(client)
-    await seed(db, balance=500)
-    today = datetime.fromtimestamp(now(), BEIJING).date()
+    retired = dict(min_balance=500, min_active_days=3, active_window_days=7, min_participants=10)
+    draft = await create(client, **retired)
+    assert retired.keys().isdisjoint(draft["config"])
+    row = await operate(client, draft, "publish")
     async with db.transaction() as session:
-        for offset, points in [(0, 1), (1, 2), (2, 0), (9, 50)]:
-            session.add(PointsDaily(group_id=-1001, user_id=42, day=(today - timedelta(days=offset)).isoformat(),
-                                    chat_points=points))
-    row = await operate(client, await create(client, min_balance=500, min_active_days=3, active_window_days=7), "publish")
-    from purrai.errors import ManagementError
-    with pytest.raises(ManagementError, match="目前 2 天"):
-        await join(db, row)
-    async with db.transaction() as session:
-        (await session.get(PointsDaily, (-1001, 42, (today - timedelta(days=2)).isoformat()))).chat_points = 1
+        stored = await session.get(Lottery, row["id"])
+        stored.config = {**stored.config, **retired}
+        rules = public_rules(stored)
+        assert "成团" not in rules and "余额" not in rules and "聊天积分" not in rules
     await join(db, row)
-    assert await balance(db) == 500
+    drawn = await operate(client, row, "draw")
+    assert drawn["state"] == "drawn" and drawn["draw_count"] == 1
+    assert retired.keys().isdisjoint((await operate(client, drawn, "copy"))["config"])
+    assert await balance(db) is None
 
 
 async def test_target_count_draws_once_and_awards_points_atomically(client, env):
@@ -134,24 +183,38 @@ async def test_target_count_draws_once_and_awards_points_atomically(client, env)
         await seed(db, user=user, balance=1000)
     row = await operate(client, await create(client, entry_cost=100, draw_mode="participants", participant_target=3,
         prizes=[{"name": "贡献奖励", "kind": "points", "points": 200, "quantity": 2}]), "publish")
-    await asyncio.gather(*(join(db, row, user=user) for user in (42, 43, 44)))
+    receipts = await asyncio.gather(*(join(db, row, user=user) for user in (42, 43, 44)))
     detail = (await client.get(f"{BASE}/{row['id']}")).json()
     assert detail["state"] == "drawn" and detail["draw_count"] == 3
     assert len([entry for entry in detail["entries"] if entry["state"] == "won"]) == 2
+    last = next(entry for entry in detail["entries"] if entry["id"] == receipts[-1]["id"])
+    assert (receipts[-1]["state"], receipts[-1]["fulfilled"]) == (last["state"], last["fulfilled"])
     assert sum([await balance(db, user) for user in (42, 43, 44)]) == 3100
     await operate(client, detail, "draw", status=409)
 
 
-@pytest.mark.parametrize("participants,enough", [(0, False), (1, False), (2, True)])
-async def test_timed_raffle_recovers_after_restart_and_refunds_underfilled(client, env, monkeypatch, participants, enough):
+@pytest.mark.parametrize("participants", [0, 1, 2])
+async def test_timed_raffle_draws_once_after_restart_even_if_underfilled(client, env, monkeypatch, participants):
     _, db, _, _ = env
     await enable_points(client)
     deadline = now() + 60
-    row = await operate(client, await create(client, entry_cost=100, draw_mode="time", ends_at=deadline, min_participants=2), "publish")
+    prizes = [{"name": "月卡"}, {"name": "积分奖", "kind": "points", "points": 30, "quantity": 24}]
+    row = await operate(client, await create(client, entry_cost=100, draw_mode="time", ends_at=deadline,
+                                            min_participants=10, prizes=prizes), "publish")
     for user in range(42, 42 + participants):
         await seed(db, user=user)
         await join(db, row, user=user)
-    monkeypatch.setattr(lottery, "now", lambda: deadline + 1)
+    async with db.transaction() as session:
+        stored = await session.get(Lottery, row["id"])
+        stored.config = {**stored.config, "min_participants": 10}
+        await cycle(session)
+        assert stored.state == "open"
+    monkeypatch.setattr(lottery, "now", lambda: deadline)
+    assert (await client.get(f"{BASE}/{row['id']}")).json()["state"] == "settling"
+    await operate(client, row, "cancel", status=409)
+    await operate(client, row, "draw", status=409)
+    with pytest.raises(ManagementError, match="时间已结束"):
+        await join(db, row, user=99)
     reopened = Database(db.url)
     try:
         async with reopened.transaction() as session:
@@ -161,9 +224,42 @@ async def test_timed_raffle_recovers_after_restart_and_refunds_underfilled(clien
     finally:
         await reopened.close()
     detail = (await client.get(f"{BASE}/{row['id']}")).json()
-    assert detail["state"] == ("drawn" if enough else "cancelled")
-    for user in range(42, 42 + participants):
-        assert await balance(db, user) == (900 if enough else 1000)
+    assert detail["state"] == "drawn" and detail["draw_count"] == participants
+    assert detail["remaining"] == [max(0, 1 - participants), 24 - max(0, participants - 1)]
+    assert len(detail["entries"]) == participants
+    for entry in detail["entries"]:
+        assert entry["state"] == "won"
+        assert await balance(db, entry["user_id"]) == 900 + entry["reward_points"]
+    assert (await client.get(BASE)).json()["total"] == 1
+
+
+async def test_large_draw_all_winners_recorded_points_settled_once_and_result_fits(client, env):
+    _, db, tg, service = env
+    await enable_points(client)
+    prizes = [{"name": "群友积分奖励" * 8, "kind": "points", "points": 30, "quantity": 101},
+              {"name": "月卡", "quantity": 501}]
+    row = await operate(client, await create(client, prizes=prizes), "publish")
+    await drain(service)
+    async with db.transaction() as session:
+        stored = await session.get(Lottery, row["id"])
+        stored.participant_count = 605
+        assert "共 602 个中奖名额" in public_rules(stored)
+        await session.execute(LotteryEntry.__table__.insert(), [
+            dict(lottery_id=row["id"], group_id=-1001, user_id=i, display_name=f"群友{i}", request_id=str(i),
+                 day="2026-12-13", fee=0) for i in range(1, 606)])
+    drawn = await operate(client, row, "draw")
+    assert drawn["state"] == "drawn"
+    async with db.transaction() as session:
+        winners = select(LotteryEntry).where(LotteryEntry.lottery_id == row["id"], LotteryEntry.state == "won")
+        assert len({entry.user_id for entry in await session.scalars(winners)}) == 602
+        assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 100
+        assert await cycle(session) == 1
+        assert await cycle(session) == 0
+        assert await session.scalar(select(func.sum(PointsAccount.balance))) == 101 * 30
+    await drain(service)
+    text = [data["text"] for method, data in tg.calls if method == "send_message"][-1]
+    assert "共 602 人中奖" in text and "月卡 · 501 份" in text and "我的参与" in text
+    assert len(text.encode("utf-16-le")) <= 4096 * 2
 
 
 async def test_instant_stock_daily_limit_idempotency_and_end(client, env, monkeypatch):
@@ -181,7 +277,6 @@ async def test_instant_stock_daily_limit_idempotency_and_end(client, env, monkey
     assert await balance(db) == 1050
     assert (await join(db, row, key="instant-second"))["state"] == "lost"  # depleted slot retains its probability
     assert await balance(db) == 1000
-    from purrai.errors import ManagementError
     with pytest.raises(ManagementError, match="达到每日"):
         await join(db, row, key="instant-third")
     current = now()
@@ -191,7 +286,8 @@ async def test_instant_stock_daily_limit_idempotency_and_end(client, env, monkey
     with pytest.raises(ManagementError, match="奖品已全部抽完"):
         await join(db, row, key="instant-out-of-stock")
     assert await balance(db) == 950
-    closed = await operate(client, row, "close")
+    closed = (await client.get(f"{BASE}/{row['id']}")).json()
+    assert closed["state"] == "closed"
     assert closed["draw_count"] == 3 and closed["participant_count"] == 1
     assert await balance(db) == 950
 
@@ -214,7 +310,8 @@ async def test_timed_instant_ends_without_refunding_completed_draws(client, env,
     await enable_points(client)
     await seed(db)
     deadline = now() + 60
-    row = await operate(client, await create(client, mode="instant", entry_cost=50, draw_mode="time", ends_at=deadline), "publish")
+    row = await operate(client, await create(client, mode="instant", entry_cost=50, draw_mode="time", ends_at=deadline,
+        prizes=[{"name": "月卡", "quantity": 2}]), "publish")
     await join(db, row)
     monkeypatch.setattr(lottery, "now", lambda: deadline + 1)
     async with db.transaction() as session:
@@ -323,6 +420,108 @@ async def test_notice_uncertain_delivery_not_repeated_and_result_survives(client
     assert len([call for call in tg.calls if call[0] == "send_message"]) == 2
 
 
+async def test_draft_cannot_announce_and_instant_must_have_prizes(client, env):
+    _, db, tg, service = env
+    draft = await create(client)
+    cancelled = await operate(client, draft, "cancel")
+    await operate(client, cancelled, "announce", status=409)
+    config = {"title": "空奖池", "mode": "instant", "entry_cost": 10,
+              "prizes": [{"name": "未中奖", "kind": "none", "quantity": 0}]}
+    response = await client.post(BASE, json={"config": config}, headers={"Idempotency-Key": "empty-prizes"})
+    assert response.status_code == 422
+    legacy = await create(client, key="legacy-empty-prizes")
+    async with db.transaction() as session:
+        (await session.get(Lottery, legacy["id"])).config = lottery.LotteryConfig.model_validate(config).model_dump()
+    await operate(client, legacy, "publish", status=422)
+    await drain(service)
+    assert not any(method == "send_message" for method, _ in tg.calls)
+
+
+async def test_activity_pages_and_sold_out_buttons(client, env):
+    _, db, tg, service = env
+    await enable_points(client)
+    await seed(db)
+    bot = LotteryBot(db, tg)
+    try:
+        rows = [await operate(client, await create(client, key=f"page-entry-{i}", title=f"抽奖{i}"), "publish")
+                for i in range(11)]
+        instant = await operate(client, await create(client, key="page-instant", mode="instant", entry_cost=20), "publish")
+        await drain(service)
+        original = tg.message_id
+        await join(db, instant)
+        await drain(service)
+        edits = [data for method, data in tg.calls if method == "edit_message_reply_markup"]
+        assert edits and edits[-1]["message_id"] == original
+        assert "lot:join" not in str(edits) and "lot:mine" in str(edits)
+        assert await bot.observe(message(982, "/lottery", **{"from": USER}))
+        await drain(service)
+        listing = [data for method, data in tg.calls if method == "send_message"][-1]
+        markup = str(listing["reply_markup"])
+        assert "lot:page:2" in markup and rows[0]["id"] not in markup and instant["id"] not in markup
+        query = {"from": USER, "message": message(tg.message_id, listing["text"])}
+        await bot.callback({**query, "id": "second-page", "data": "lot:page:2"})
+        await drain(service)
+        page = [data for method, data in tg.calls if method == "edit_message_text"][-1]
+        assert rows[0]["id"] in str(page) and "lot:page:1" in str(page)
+        sent = tg.message_id
+        await bot.callback({**query, "id": "expired-rules", "data": f"lot:rules:{instant['id']}"})
+        await drain(service)
+        assert tg.message_id == sent and await balance(db) == 980
+    finally:
+        await bot.close()
+
+
+async def test_notice_status_survives_rules_and_manual_retry(client, env):
+    _, db, tg, service = env
+    row = await operate(client, await create(client), "publish")
+    await operate(client, row, "announce", status=409)
+    tg.fail["send_message"] = 1
+    await drain(service)
+    async with db.transaction() as session:
+        stored = await session.get(Lottery, row["id"])
+        for i in range(6):
+            await lottery.notice(session, stored, "rules", str(i))
+    await drain(service)
+    detail = (await client.get(f"{BASE}/{row['id']}")).json()
+    assert [item["state"] for item in detail["deliveries"]] == ["failed"]
+    await operate(client, row, "announce")
+    await drain(service)
+    detail = (await client.get(f"{BASE}/{row['id']}")).json()
+    assert [item["state"] for item in detail["deliveries"]] == ["succeeded"]
+
+
+async def test_revocation_defers_draw_and_restores_only_unsent_notices(client, env, monkeypatch):
+    settings, db, tg, service = env
+    admin = Management(db, tg, service, settings)
+    await enable_points(client)
+    deadline = now() + 90
+    prizes = [{"name": "同名奖", "kind": "points", "points": points} for points in (18, 58)]
+    row = await operate(client, await create(client, draw_mode="time", ends_at=deadline, prizes=prizes), "publish")
+    for user in (42, 43):
+        await join(db, row, user=user)
+    await admin.group_access(1, -1001, False)
+    monkeypatch.setattr(lottery, "now", lambda: deadline)
+    async with db.transaction() as session:
+        await cycle(session)
+        assert (await session.get(Lottery, row["id"])).state == "open"
+        assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 0
+    await admin.group_access(1, -1001, True)
+    async with db.transaction() as session:
+        await cycle(session, deadlines_only=True)
+        assert (await session.get(Lottery, row["id"])).state == "drawn"
+        summaries = [entry_summary(entry) for entry in await session.scalars(select(LotteryEntry))]
+        assert all(any(f"{n} 积分已入账" in text for text in summaries) for n in (18, 58))
+    await admin.group_access(1, -1001, False)
+    await admin.group_access(1, -1001, True)
+    await drain(service)
+    await admin.group_access(1, -1001, False)
+    await admin.group_access(1, -1001, True)
+    await drain(service)
+    messages = [data["text"] for method, data in tg.calls if method == "send_message"]
+    assert len(messages) == 1 and "已开奖" in messages[0]
+    assert await balance(db, 42) + await balance(db, 43) == 76
+
+
 async def test_lottery_list_command_and_rules_button_use_existing_event_routes(client, env):
     from aiogram.types import Message
     from purrai.runtime import Runtime
@@ -371,8 +570,13 @@ async def test_private_bot_create_edit_publish_draw_fulfill_and_reuse(env):
         await click(runtime, tg, "抽奖管理")
         await click(runtime, tg, "新建免费报名抽奖")
         await deliver(runtime, {"message": private("周末福利")})
-        await deliver(runtime, {"message": private("奖品 月卡 1")})
+        await deliver(runtime, {"message": private("奖品 月卡 30")})
         assert "周末福利" in markup(tg)["text"]
+        assert "共 30 个中奖名额" in markup(tg)["text"]
+        assert all(label not in str(markup(tg)) for label in ("积分门槛", "活跃条件", "成团人数"))
+        await click(runtime, tg, "设置开奖方式")
+        await deliver(runtime, {"message": private("定时 2099-10-01 20:00")})
+        assert "定时开奖 · 2099-10-01 20:00（北京时间）" in markup(tg)["text"]
         await click(runtime, tg, "修改标题")
         await deliver(runtime, {"message": private("周末福利第二版")})
         await click(runtime, tg, "发布到本群")

@@ -96,6 +96,8 @@ class GroupAdministration:
                     await cleanup(session, verification)
             elif group.status == "unapproved":
                 group.status = "pending"
+                from purrai.lottery_bot import resume_notices
+                await resume_notices(session, group_id)
             return await self.context.record(
                 session,
                 actor,

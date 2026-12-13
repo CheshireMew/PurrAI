@@ -30,7 +30,10 @@ async function mockApi(page: import('@playwright/test').Page) {
       } else if (body?.operation) {
         expect(body.version).toBe(existing.version)
         existing.version++
-        if (body.operation === 'publish') existing.state = 'open'
+        if (body.operation === 'publish') {
+          existing.state = 'open'
+          existing.opened_at = Date.now() / 1000
+        }
         if (body.operation === 'draw') existing.state = 'drawn'
         if (body.operation === 'cancel') existing.state = 'cancelled'
         if (body.operation === 'close') existing.state = 'closed'
@@ -91,7 +94,7 @@ test('抽奖列表和参与记录翻页失败恢复原页码，重试成功才�
   await expect(dialog.getByText('第2页成员', { exact: true })).toBeVisible()
 })
 
-test('往期抽奖可复用为新草稿，核对时间、参与门槛后发布', async ({ page }, testInfo) => {
+test('复用往期定时抽奖时忽略旧门槛，按北京时间设置单次开奖和奖品数量', async ({ page }, testInfo) => {
   const requests = await mockApi(page)
   await page.goto('/#/lotteries?group=-1001')
   await expect(page.locator('.workspace-tabs > .el-tabs__header').getByRole('tab', { name: '抽奖管理', exact: true })).toHaveAttribute('aria-selected', 'true')
@@ -99,10 +102,14 @@ test('往期抽奖可复用为新草稿，核对时间、参与门槛后发布',
   let editor = page.getByRole('dialog', { name: '编辑抽奖草稿' })
   await expect(editor).toBeVisible()
   await expect(editor.getByRole('textbox', { name: '活动标题', exact: true })).toHaveValue('往期月末福利')
-  await expect(editor.getByRole('spinbutton', { name: '参与前积分门槛' })).toHaveValue('500')
-  await expect(editor.getByRole('spinbutton', { name: '至少活跃多少天' })).toHaveValue('3')
-  const dateInput = editor.getByRole('combobox', { name: '结束时间（北京时间）' })
+  await expect(editor).not.toContainText(/积分门槛|统计最近|至少活跃|成团|最多 20 个中奖名额/)
+  await expect(editor.getByRole('radio', { name: '定时开奖' })).toBeChecked()
+  const dateInput = editor.getByRole('combobox', { name: '开奖时间（北京时间）' })
   await expect(dateInput).toHaveValue('')
+  await editor.getByRole('spinbutton', { name: '奖品 1 数量' }).fill('30')
+  await editor.getByRole('button', { name: '添加奖品' }).click()
+  await editor.getByRole('textbox', { name: '奖品 2 名称' }).fill('年卡')
+  await expect(editor.getByText('共 31 个中奖名额', { exact: false })).toBeVisible()
   const title = '本月群友福利与积分参与规则的完整长标题'.repeat(3)
   await editor.getByRole('textbox', { name: '活动标题', exact: true }).fill(title)
   await dateInput.fill('2027-01-01 20:00')
@@ -110,6 +117,7 @@ test('往期抽奖可复用为新草稿，核对时间、参与门槛后发布',
   await editor.getByRole('button', { name: '保存草稿', exact: true }).click()
   await expect(editor).toBeHidden()
   const detail = page.getByRole('dialog', { name: title, exact: true })
+  await expect(detail).not.toContainText(/积分门槛|活跃|成团/)
   await expect(detail.getByText('0 人参与', { exact: false })).toBeVisible()
   await expect(detail.getByText('抽奖草稿已保存', { exact: true })).toBeVisible()
   await expect(page.locator('.el-message')).toHaveCount(0)
@@ -119,10 +127,17 @@ test('往期抽奖可复用为新草稿，核对时间、参与门槛后发布',
   await expect(detail.getByText('进行中', { exact: true })).toBeVisible()
   await expect(detail.getByRole('button', { name: '编辑草稿', exact: true })).toHaveCount(0)
   const saved = requests.find(item => item.path.endsWith('/copy1') && item.body.config)
+  for (const key of ['min_balance', 'active_window_days', 'min_active_days', 'min_participants']) {
+    expect(saved.body.config).not.toHaveProperty(key)
+  }
+  expect(saved.body.config.prizes[0].quantity).toBe(30)
+  expect(saved.body.config.draw_mode).toBe('time')
   expect(saved.body.config.ends_at).toBe(Date.parse('2027-01-01T20:00:00+08:00') / 1000)
   await detail.getByRole('button', { name: '立即开奖', exact: true }).click()
+  await expect(page.locator('.el-message-box__message')).toContainText('当前有 0 人报名')
   await page.getByRole('button', { name: '确认', exact: true }).click()
   await expect(detail.getByText('已开奖', { exact: true })).toBeVisible()
+  expect(requests.find(item => item.body.operation === 'draw').body.expected_participants).toBe(0)
   await page.keyboard.press('Escape')
   await expect(detail).toBeHidden()
   await expect(page.locator('.el-overlay:visible')).toHaveCount(0)
@@ -139,9 +154,15 @@ test('可配置即时抽奖奖池、概率和每日上限，也可取消免费�
   await page.goto('/#/lotteries?group=-1001')
   await page.getByRole('button', { name: '新建抽奖', exact: true }).click()
   const editor = page.getByRole('dialog', { name: '新建抽奖', exact: true })
+  await editor.getByText('定时开奖', { exact: true }).click()
+  await expect(editor.getByRole('combobox', { name: '开奖时间（北京时间）' })).toBeVisible()
+  await editor.getByText('满人数开奖', { exact: true }).click()
+  await expect(editor.getByRole('spinbutton', { name: '开奖人数' })).toBeVisible()
   await editor.getByRole('textbox', { name: '活动标题', exact: true }).fill('每日幸运抽奖')
   await editor.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '抽奖方式', exact: true }) }).locator('.el-select__wrapper').click()
   await page.getByRole('option', { name: '消耗积分，立即抽奖' }).click()
+  await expect(editor.getByRole('radio', { name: '手动结束' })).toBeChecked()
+  await expect(editor.getByRole('radio', { name: '满人数开奖' })).toHaveCount(0)
   await editor.getByRole('spinbutton', { name: '每次消耗积分', exact: true }).fill('20')
   await editor.getByRole('spinbutton', { name: '每人每天最多抽几次', exact: true }).fill('3')
   await editor.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '奖品 1 类型' }) }).locator('.el-select__wrapper').click()
@@ -151,6 +172,9 @@ test('可配置即时抽奖奖池、概率和每日上限，也可取消免费�
   await editor.getByRole('button', { name: '添加奖品', exact: true }).click()
   await editor.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '奖品 2 类型' }) }).locator('.el-select__wrapper').click()
   await page.getByRole('listbox', { name: '奖品 2 类型', exact: true }).getByRole('option', { name: '未中奖', exact: true }).click()
+  await editor.getByRole('spinbutton', { name: '奖品 2 概率权重' }).fill('1000000')
+  await expect(editor.getByText('概率 0.0001%', { exact: true })).toBeVisible()
+  await expect(editor.getByText('概率 99.9999%', { exact: true })).toBeVisible()
   await editor.getByRole('spinbutton', { name: '奖品 2 概率权重' }).fill('9')
   await expect(editor.getByText('概率 10.00%', { exact: true })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
@@ -177,7 +201,9 @@ test('可配置即时抽奖奖池、概率和每日上限，也可取消免费�
   await editor.getByRole('textbox', { name: '奖品 1 名称' }).fill('礼品')
   await editor.getByRole('button', { name: '保存草稿', exact: true }).click()
   const free = page.getByRole('dialog', { name: '免费福利', exact: true })
-  await free.getByRole('button', { name: '取消活动并退款', exact: true }).click()
+  await free.getByRole('button', { name: '取消活动', exact: true }).click()
+  await expect(page.locator('.el-message-box__message')).not.toContainText('积分')
   await page.getByRole('button', { name: '确认', exact: true }).click()
   await expect(free.getByText('已取消', { exact: true })).toBeVisible()
+  await expect(free.getByRole('button', { name: '重发公告 / 结果' })).toHaveCount(0)
 })
