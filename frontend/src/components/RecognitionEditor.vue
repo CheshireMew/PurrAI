@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { usePreferences } from '../preferences'
 import type { RecognitionPolicy } from '../businessPolicy'
 
 const model = defineModel<RecognitionPolicy>({ required: true })
@@ -11,7 +12,7 @@ const categories = [
   { key: 'phone_prefixes', label: '电话号码提示词', pattern: false, help: '按原文字面识别提示词后面的电话号码，用于广告目标匹配和记录；提示词本身不是广告证据。' },
   { key: 'shortener_domains', label: '短链接服务名单', pattern: false, help: '名单中的服务按完整链接记录广告目标，避免将同一服务的所有链接一起拉黑。' },
 ] as const
-const selected = ref<keyof RecognitionPolicy>('utility_patterns')
+const selected = usePreferences().tab('policy.recognition', categories.map(item => item.key), 'utility_patterns')
 const category = computed(() => categories.find(item => item.key === selected.value)!)
 const entries = computed(() => model.value[selected.value])
 function add() {

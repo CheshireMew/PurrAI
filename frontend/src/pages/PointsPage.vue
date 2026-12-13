@@ -7,6 +7,7 @@ import { combineTasks, useTask } from '../composables/useTask'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { useRefresh } from '../composables/useRefresh'
 import { useWorkspace } from '../workspace'
+import { usePreferences } from '../preferences'
 import { useDraftClose } from '../composables/useDraftClose'
 import { parsePointsImport, pointsImportTemplate, pointsTemplateDownload } from '../pointsImport'
 
@@ -23,7 +24,10 @@ const loaded = ref(false), loadError = ref(''), appliedQuery = ref(''), appliedP
 let acceptedPage = 1
 const emptyText = computed(() => loadError.value ? '积分账户加载失败，请重试' : !loaded.value ? '正在加载积分账户…'
   : appliedQuery.value || appliedPending.value ? '没有符合条件的积分账户，请调整筛选' : '还没有积分账户，可导入历史积分或新增账户')
-const query = ref(''), pending = ref(false), page = ref(1)
+const local = usePreferences(props.groupId)
+const settingsPanel = local.disclosure('points.settings')
+const importsPanel = local.disclosure('points.imports')
+const query = ref(''), pending = ref(local.choice('points.pending', ['true'], '') === 'true'), page = ref(1)
 const base = () => `/api/groups/${props.groupId}/points`
 const settings = ref<{ config: Settings; version: number } | null>(null), settingsBaseline = ref('')
 const settingsDirty = computed(() => !!settings.value && settingsSnapshot() !== settingsBaseline.value)
@@ -46,7 +50,7 @@ function restoreSettings() {
   settings.value.config = baseline.config; excludedUserIds.value = baseline.excluded
   Object.assign(aliases, baseline.aliases)
 }
-async function load() {
+async function load(change: boolean | number = false) {
   const candidate = { query: query.value, pending: pending.value, page: page.value }
   loadError.value = ''
   await listing.run(() => Promise.all([
@@ -54,11 +58,12 @@ async function load() {
     api<{ config: Settings; version: number }>(`${base()}/settings`),
   ]), ([result, config]) => {
     data.value = result
+    if (change === true) local.save('points.pending', String(candidate.pending))
     loaded.value = true; appliedQuery.value = candidate.query; appliedPending.value = candidate.pending; acceptedPage = candidate.page
     if (!settingsDirty.value) acceptSettings(config)
   }, () => { loadError.value = listing.error.value; if (loaded.value) page.value = acceptedPage })
 }
-function filter() { page.value = 1; void load() }
+function filter() { page.value = 1; void load(true) }
 async function saveSettings() {
   await safe(async () => {
     const ids = excludedUserIds.value.trim().split(/\s+/).filter(Boolean)
@@ -149,7 +154,7 @@ useRefresh(load, () => props.refreshKey)
   <p v-else-if="data.settlement.mode === 'direct'">聊天消息通过本地群规则和奖励条件检查后结算。</p>
   <p v-else>聊天加分当前未开启。</p>
 </section>
-<details v-if="settings" class="panel points-settings">
+<details v-if="settings" class="panel points-settings" v-bind="settingsPanel">
   <summary>积分设置{{ settings.config.enabled ? '' : ' · 未开启群内功能' }}</summary>
   <el-form label-position="top" class="points-config" @submit.prevent="saveSettings">
     <el-form-item label="群内积分功能"><el-switch v-model="settings.config.enabled" aria-label="群内积分功能"/></el-form-item>
@@ -203,7 +208,7 @@ useRefresh(load, () => props.refreshKey)
   </el-table>
   <el-pagination v-if="loaded" v-model:current-page="page" :page-size="20" :total="data.total" layout="prev, pager, next, total" @current-change="load"/>
 </section>
-<details v-if="data.imports.length" class="panel">
+<details v-if="data.imports.length" class="panel" v-bind="importsPanel">
   <summary>迁入记录</summary>
   <el-table :data="data.imports"><el-table-column prop="count" label="人数" width="80"/><el-table-column prop="total_points" label="积分" width="110"/><el-table-column label="迁入时间" min-width="180"><template #default="{ row }">{{ time(row.created_at) }}</template></el-table-column></el-table>
 </details>

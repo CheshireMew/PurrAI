@@ -9,11 +9,13 @@ import GroupSettingsDialog from '../components/GroupSettingsDialog.vue'
 import { useTask } from '../composables/useTask'
 import { api, label, time } from '../api'
 import { useWorkspace } from '../workspace'
+import { usePreferences } from '../preferences'
 import { useRefresh } from '../composables/useRefresh'
 import { statusTone } from '../presentation'
 
 const props = defineProps<{ refreshKey: number; groupId: number | null }>()
 const { me, groups, reloadGroups, submitAction } = useWorkspace()
+const administrationPanel = usePreferences().disclosure('groups.administration')
 const currentGroup = computed(() => groups.value.find(group => group.id === props.groupId))
 const { busy, error, safe } = useTask(), settingsGroup = ref<Group | null>(null)
 const admissionOpen = ref(false), admissionId = ref('')
@@ -74,7 +76,7 @@ useRefresh(load, () => props.refreshKey)
 </template>
 <el-empty v-else description="还没有可以设置的群"/>
 </section>
-<details v-if="me?.root" class="panel group-administration">
+<details v-if="me?.root" class="panel group-administration" v-bind="administrationPanel">
 <summary>群接入与通用设置</summary>
 <div class="panel-title">
 <h2>已发现的群 <small>{{ groups.length }} 个</small>

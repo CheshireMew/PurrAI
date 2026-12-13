@@ -8,16 +8,17 @@ import { useWorkspace } from '../workspace'
 import { label, time } from '../api'
 import { operationError } from '../presentation'
 import type { Operation } from '../types'
-import { savedFilters } from '../navigation'
 
 const props = defineProps<{ groupId: number; refreshKey: number }>()
 const { catalog, me } = useWorkspace(), reviewing = ref<Operation | null>(null)
-const extra = reactive({ kind: '', actor_id: '', query: '', manual_only: 'false', system_only: '', ...savedFilters('actions').extra })
+const extra = reactive({ kind: '', actor_id: '', query: '', manual_only: 'false', system_only: '' })
+const operationStates = ['pending', 'succeeded', 'failed', 'cancelled', 'reviewed']
 const applied = reactive({ ...extra })
 const source = computed({get: () => extra.manual_only === 'true' ? 'manual' : extra.system_only === 'true' ? 'auto' : '',
   set: value => { extra.manual_only = value === 'manual' ? 'true' : 'false'; extra.system_only = value === 'auto' ? 'true' : '' }})
 const { rows, total, pagination, statusFilter, userFilter, dates, busy, error, load, filters } = useRecords<Operation>(
-  () => props.groupId, 'actions', () => ({ ...applied }), values => { Object.assign(extra, values); Object.assign(applied, values) })
+  () => props.groupId, 'actions', () => ({ ...applied }), values => { Object.assign(extra, values); Object.assign(applied, values) },
+  { state: operationStates, kind: Object.keys(catalog.value!.operations), manual_only: ['true', 'false'], system_only: ['true'] })
 async function search() { Object.assign(applied, extra); await filters() }
 useRefresh(load, () => props.refreshKey)
 </script>
@@ -29,7 +30,7 @@ useRefresh(load, () => props.refreshKey)
 <el-input v-model="extra.actor_id" placeholder="操作者 ID" aria-label="操作记录操作者 ID" clearable/>
 <el-input v-model="extra.query" placeholder="原因或失败说明" aria-label="搜索操作说明" clearable/>
 <el-select v-model="extra.kind" aria-label="筛选操作类型" placeholder="全部类型" clearable><el-option v-for="(name, kind) in catalog!.operations" :key="kind" :value="kind" :label="name"/></el-select>
-<el-select v-model="statusFilter" aria-label="筛选操作状态" placeholder="全部状态" clearable><el-option v-for="state in ['pending', 'succeeded', 'failed', 'cancelled', 'reviewed']" :key="state" :value="state" :label="label(state)"/></el-select>
+<el-select v-model="statusFilter" aria-label="筛选操作状态" placeholder="全部状态" clearable><el-option v-for="state in operationStates" :key="state" :value="state" :label="label(state)"/></el-select>
 <el-select v-model="source" aria-label="筛选操作来源" placeholder="全部来源" clearable><el-option value="auto" label="自动操作"/><el-option value="manual" label="人工操作"/></el-select>
 <DateRangeFilter v-model="dates"/>
 <el-button type="primary" native-type="submit">查询操作记录</el-button>

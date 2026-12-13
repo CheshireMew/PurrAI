@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '../api'
 import type { ChatStatus, Group, GroupSettings, SharedPolicy } from '../types'
 import { useWorkspace } from '../workspace'
+import { preferences } from '../preferences'
 import { combineTasks, useTask } from '../composables/useTask'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { useDraftClose } from '../composables/useDraftClose'
@@ -14,7 +15,7 @@ const props = defineProps<{ group: Group | null; sharedBaseline?: SharedPolicy |
 const sharedMode = computed(() => props.group?.id === 0)
 const commonBaseline = ref<SharedPolicy | null>(null)
 const emit = defineEmits<{ close: []; saved: [] }>()
-const { catalog, groups, reloadGroups, mutations } = useWorkspace()
+const { me, catalog, groups, reloadGroups, mutations } = useWorkspace()
 const actions = useTask(), { busy, safe } = actions
 const inheritanceReads = useLatestRequest(), statusReads = useLatestRequest()
 const { error } = combineTasks(actions, inheritanceReads)
@@ -28,6 +29,10 @@ const settingsTabs = [
   { name: 'policy', label: '审核与提醒' },
 ]
 const primaryTabs = ['verification', 'moderation', 'chat']
+const tabNames = settingsTabs.map(tab => tab.name)
+watch(activeTab, value => {
+  if (props.group && tabNames.includes(value)) preferences(me.value?.id, props.group.id).save('settings.tab', value)
+}, { flush: 'sync' })
 const moreTabs = settingsTabs.filter(tab => !primaryTabs.includes(tab.name))
 const visibleTabs = computed(() => settingsTabs.filter(tab => primaryTabs.includes(tab.name) || tab.name === activeTab.value))
 const policyNumbers = ['notice_seconds', 'ai_ad_window_hours', 'ai_ad_limit', 'spam_mute_seconds',
@@ -88,7 +93,7 @@ watch(() => props.group, group => {
   if (!group) { dialog.value = false; return }
   editingId.value = String(group.id)
   commonBaseline.value = props.sharedBaseline ? JSON.parse(JSON.stringify(props.sharedBaseline)) : null
-  activeTab.value = 'verification'
+  activeTab.value = preferences(me.value?.id, group.id).choice('settings.tab', tabNames, 'verification')
   Object.assign(form, copySettings({ ...catalog.value!.settings.defaults, ...group.settings }))
   settingsBaseline.value = copySettings({ ...form })
   baselineOverrides.value = [...(group.setting_overrides || [])]

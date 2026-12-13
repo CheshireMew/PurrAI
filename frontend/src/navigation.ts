@@ -9,6 +9,24 @@ export function parseNavigation(hash: string) {
 export const route = shallowRef(parseNavigation(typeof location === 'undefined' ? '' : location.hash))
 
 let position = 0
+let owner: number | undefined
+export function bindNavigation(userId: number) {
+  owner = userId
+  const changed = history.state?.purraiAccount != null && history.state.purraiAccount !== userId
+  history.replaceState({ ...history.state, purraiAccount: userId, ...(changed ? {purraiFallback: null} : {}) }, '', url())
+  if (changed) route.value = parseNavigation('')
+  return changed
+}
+// Reloading a temporary fallback must not turn it into an explicit group choice.
+export function pendingGroupForReload() {
+  const fallback = history.state?.purraiFallback
+  return fallback?.visible === route.value.group && Number.isSafeInteger(fallback.wanted) && fallback.wanted < 0
+    ? fallback.wanted as number : null
+}
+export function markGroupFallback(visible: number | null, wanted: number | null) {
+  if (wanted === null && !history.state?.purraiFallback) return
+  history.replaceState({ ...history.state, purraiFallback: wanted === null ? null : {visible, wanted} }, '', url())
+}
 let committedUrl = ''
 let pendingScroll: { url: string; y: number } | undefined
 const url = () => location.pathname + location.search + location.hash
@@ -34,6 +52,7 @@ export async function restoreNavigationScroll(loaded = false) {
 export function navigate(page: string, group: number | null, replace = false, additions?: Record<string, string | null>) {
   const changedPage = route.value.page !== page || route.value.group !== group
   const params = route.value.page === page ? new URLSearchParams(route.value.params) : new URLSearchParams()
+  if (route.value.group !== null && route.value.group !== group) params.delete('filter')
   if (group !== null) params.set('group', String(group)); else params.delete('group')
   for (const [key, value] of Object.entries(additions || {})) {
     if (value === null) params.delete(key); else params.set(key, value)
@@ -44,6 +63,7 @@ export function navigate(page: string, group: number | null, replace = false, ad
     rememberScroll()
     if (!replace) position++
     history[replace ? 'replaceState' : 'pushState']({ ...history.state, purraiPosition: position,
+      ...(group !== route.value.group ? {purraiFallback: null} : {}),
       purraiScroll: changedPage ? 0 : window.scrollY }, '', location.pathname + location.search + hash)
     committedUrl = url()
     if (!changedPage && pendingScroll?.url === previousUrl) pendingScroll.url = committedUrl
@@ -65,9 +85,11 @@ export function observeNavigation(beforeLeave: () => Promise<boolean> = async ()
   const commit = () => {
     position = history.state?.purraiPosition ?? position + 1
     committedUrl = url()
-    const y = history.state?.purraiScroll ?? 0
-    history.replaceState({ ...history.state, purraiPosition: position, purraiScroll: y }, '', committedUrl)
-    route.value = parseNavigation(location.hash)
+    const foreign = owner != null && history.state?.purraiAccount != null && history.state.purraiAccount !== owner
+    const y = foreign ? 0 : history.state?.purraiScroll ?? 0
+    history.replaceState({ ...history.state, purraiAccount: owner, purraiPosition: position, purraiScroll: y,
+      ...(foreign ? {purraiFallback: null} : {}) }, '', committedUrl)
+    route.value = parseNavigation(foreign ? '' : location.hash)
     scrollAfterRender(y)
   }
   const restore = () => {

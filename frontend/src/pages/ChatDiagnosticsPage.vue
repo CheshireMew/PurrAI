@@ -4,6 +4,7 @@ import { api, time } from '../api'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { useRefresh } from '../composables/useRefresh'
 import { useWorkspace } from '../workspace'
+import { usePreferences } from '../preferences'
 import type { ChatStatus } from '../types'
 import { route, savedFilters, saveFilters } from '../navigation'
 
@@ -11,31 +12,36 @@ type Row = {id: number; message_id: number; topic_id: number; state: string; dir
   reason: string; created_at: number; available_at: number; timing: Record<string, number | boolean> | null}
 type Diagnostics = {items: Row[]; total: number; usage: {day: string; topic_id: number; calls: number; tokens: number}[]; decisions?: {message_id: number; topic_id: number; reason: string; created_at: number}[]}
 const props = defineProps<{groupId: number; refreshKey: number}>()
+const local = usePreferences(props.groupId)
 const { busy, error, run } = useLatestRequest(), { groups } = useWorkspace()
 const topic = ref(''), state = ref(''), page = ref(1), data = ref<Diagnostics>({items: [], total: 0, usage: []}), status = ref<ChatStatus | null>(null)
 let applied = {topic: '', state: ''}, written = route.value.params.get('filter') || ''
 function restore() {
   const value = savedFilters('chat')
   topic.value = typeof value.topic === 'string' ? value.topic : ''
-  state.value = typeof value.state === 'string' ? value.state : ''
+  state.value = !route.value.params.has('filter') ? local.choice('chat.state', Object.keys(states), '')
+    : typeof value.state === 'string' ? value.state : ''
   page.value = Number.isInteger(value.page) && value.page > 0 ? value.page : 1
   applied = {topic: topic.value, state: state.value}
 }
-restore()
 const states: Record<string, string> = {pending: '等待处理', generating: '请求模型', sending: '正在发送', done: '已回复',
   silent: '保持静默', skipped: '已跳过', merged: '合并处理', failed: '失败', retracting: '正在撤回', retracted: '已撤回', retraction_failed: '撤回失败'}
+restore()
 async function load(change: boolean | number = false) {
+  const stored = {section: 'chat', ...applied, page: page.value}
   await run(async () => {
     if (applied.topic && !/^\d+$/.test(applied.topic)) throw new Error('话题 ID 请填写非负整数，普通群聊天使用 0')
-    const stored = {section: 'chat', ...applied, page: page.value}
-    written = JSON.stringify(stored); saveFilters(stored, !change)
     const query = new URLSearchParams({page_number: String(page.value), state: applied.state})
     if (applied.topic) query.set('topic_id', applied.topic)
     const [diagnostics, runtime] = await Promise.all([api<Diagnostics>(`/api/groups/${props.groupId}/chat/diagnostics?${query}`), api<ChatStatus>(`/api/groups/${props.groupId}/chat`)])
     return {diagnostics, runtime}
-  }, result => { data.value = result.diagnostics; status.value = result.runtime })
+  }, result => {
+    data.value = result.diagnostics; status.value = result.runtime
+    if (change === true) local.save('chat.state', stored.state)
+    written = JSON.stringify(stored); saveFilters(stored, !change)
+  })
 }
-async function search() { applied = {topic: topic.value.trim(), state: state.value}; page.value = 1; await load(true) }
+async function search() { applied = {topic: topic.value.trim(), state: state.value || ''}; page.value = 1; await load(true) }
 watch(() => route.value.params.get('filter') || '', value => { if (value !== written) { written = value; restore(); void load() } })
 useRefresh(load, () => props.refreshKey)
 </script>

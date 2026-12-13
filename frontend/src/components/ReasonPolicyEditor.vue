@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { usePreferences } from '../preferences'
 import type { ReasonPolicy } from '../businessPolicy'
 
 const model = defineModel<ReasonPolicy>({ required: true })
@@ -14,7 +15,7 @@ const categories = [
   { key: 'target_learning', label: '推广目标学习' },
   { key: 'media_gate', label: '发图门槛旧任务识别' },
 ] as const
-const selected = ref<keyof ReasonPolicy>('ban')
+const selected = usePreferences().tab('policy.reason', categories.map(item => item.key), 'ban')
 const entries = computed(() => model.value[selected.value])
 function add() {
   entries.value.push({ id: 'reason-' + crypto.randomUUID(), title: '', enabled: true, mode: 'prefix', value: '' })

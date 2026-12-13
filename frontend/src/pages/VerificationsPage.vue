@@ -18,7 +18,9 @@ const props = defineProps<{ groupId: number; refreshKey: number }>()
 const selected = computed(() => props.groupId)
 const { catalog, groups, confirmAction: submitAction } = useWorkspace()
 const operationNames = computed(() => catalog.value!.operations)
-const { rows, total, pagination, statusFilter, userFilter, dates, busy: recordsBusy, error: recordsError, load: loadRecords, filters, appliedFilters } = useRecords<Verification>(() => props.groupId, 'verifications')
+const verificationStates = ['pending', 'muting', 'releasing', 'removing', 'failing', 'passed', 'failed', 'left']
+const { rows, total, pagination, statusFilter, userFilter, dates, busy: recordsBusy, error: recordsError, load: loadRecords, filters, appliedFilters } =
+  useRecords<Verification>(() => props.groupId, 'verifications', undefined, undefined, { state: verificationStates })
 const historyReads = useLatestRequest()
 const { busy, error } = combineTasks({ busy: recordsBusy, error: recordsError }, historyReads)
 const history = ref<Operation[]>([])
@@ -69,7 +71,7 @@ useRefresh(load, () => props.refreshKey, () => !busy.value, backgroundLoad)
 <form class="filterbar" aria-label="筛选验证记录" @submit.prevent="filters">
 <el-input v-model="userFilter" placeholder="Telegram 用户 ID" aria-label="筛选用户 ID" clearable/>
 <el-select v-model="statusFilter" placeholder="全部状态" clearable aria-label="筛选验证状态">
-<el-option v-for="s in ['pending', 'muting', 'releasing', 'removing', 'failing', 'passed', 'failed', 'left']" :key="s" :value="s" :label="label(s)"/>
+<el-option v-for="s in verificationStates" :key="s" :value="s" :label="label(s)"/>
 </el-select>
 <DateRangeFilter v-model="dates"/>
 <el-button type="primary" native-type="submit">查询</el-button>

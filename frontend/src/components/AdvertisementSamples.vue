@@ -4,6 +4,7 @@ import type * as Api from '../adminApi'
 import { ElMessage } from 'element-plus'
 import { api, time } from '../api'
 import { useWorkspace } from '../workspace'
+import { usePreferences } from '../preferences'
 import { combineTasks, useTask } from '../composables/useTask'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { useDraftClose } from '../composables/useDraftClose'
@@ -11,7 +12,9 @@ import { usePreviewResult } from '../composables/usePreviewResult'
 
 const props = defineProps<{ groupId: number }>()
 const { mutations } = useWorkspace()
-const open = ref(false), page = ref(1), query = ref(''), activeTab = ref('samples')
+const local = usePreferences(props.groupId)
+const open = ref(false), page = ref(1), query = ref('')
+const activeTab = local.tab('advertisements.tab', ['samples', 'history', 'settings'], 'samples')
 const tasks = useTask(), sampleReads = useLatestRequest(), reviewReads = useLatestRequest(), safe = tasks.safe
 const { busy, error } = combineTasks(tasks, sampleReads, reviewReads)
 const data = ref<Api.Samples | null>(null), history = ref<Api.Page_AdvertisementReview_ | null>(null), historyPage = ref(1), historyState = ref('')
@@ -30,6 +33,7 @@ const stateLabels: Record<string, string> = { pending: '等待审核', requestin
 const scopeLabels: Record<string, string> = { text: '正文可独立判断', bio: '简介参考', context: '需结合资料或上下文' }
 const sourceLabels: Record<string, string> = { model: 'AI确认', manual: '管理员确认', history: '历史判定' }
 const base = () => `/api/groups/${props.groupId}`
+historyState.value = local.choice('advertisements.state', Object.keys(stateLabels), '')
 async function load() {
   const path = `${base()}/advertisement-samples?page_number=${page.value}&query=${encodeURIComponent(query.value)}`
   await sampleReads.run(() => api<Api.Samples>(path), result => {
@@ -42,11 +46,15 @@ async function load() {
   })
 }
 async function loadHistory() {
-  const path = `${base()}/advertisement-reviews?page_number=${historyPage.value}&state=${historyState.value}`
-  await reviewReads.run(() => api<Api.Page_AdvertisementReview_>(path), result => { history.value = result })
+  const state = historyState.value
+  const path = `${base()}/advertisement-reviews?page_number=${historyPage.value}&state=${state}`
+  await reviewReads.run(() => api<Api.Page_AdvertisementReview_>(path), result => {
+    history.value = result
+    local.save('advertisements.state', state)
+  })
 }
 async function show() {
-  data.value = null; settingsBaseline.value = ''; activeTab.value = 'samples'; open.value = true
+  data.value = null; settingsBaseline.value = ''; open.value = true
   await safe(async () => { await load(); await loadHistory() })
 }
 function edit(row: any = null) {

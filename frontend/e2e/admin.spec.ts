@@ -121,7 +121,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('业务规则已保存，后续识别和处罚复核立即使用新规则', { exact: true }).last()).toBeVisible()
     await dialog.getByRole('button', { name: '关闭', exact: true }).click({ timeout: 1500 })
     await page.getByRole('button', { name: '管理业务规则', exact: true }).click()
-    await dialog.getByRole('tab', { name: '口令与目标识别', exact: true }).click()
+    await expect(dialog.getByRole('tab', { name: '口令与目标识别', exact: true })).toHaveAttribute('aria-selected', 'true')
     await expect(dialog.getByLabel('识别匹配表达式', { exact: true })).toHaveValue('自定口令[0-9]+')
     await expect(dialog.getByRole('switch', { name: '启用识别规则', exact: true })).not.toBeChecked()
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy()

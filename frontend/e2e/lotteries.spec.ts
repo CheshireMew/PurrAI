@@ -56,6 +56,25 @@ async function mockApi(page: import('@playwright/test').Page) {
   return requests
 }
 
+test('重新查看抽奖时恢复本场的参与记录筛选，不自动打开活动', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/#/lotteries?group=-1001')
+  await page.getByRole('button', { name: '查看活动', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '往期月末福利' })
+  const filter = dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '筛选参与记录' }) })
+  await filter.locator('.el-select__wrapper').click()
+  const query = page.waitForResponse(response => response.url().includes('entry_state=won'))
+  await page.getByRole('option', { name: '已中奖', exact: true }).click()
+  await query
+  await expect(dialog.getByRole('button', { name: '刷新记录' })).toBeEnabled()
+  await page.goto('/?return=1')
+  const view = page.getByRole('button', { name: '查看活动', exact: true })
+  await expect(view).toBeVisible()
+  await expect(dialog).toBeHidden()
+  await view.click()
+  await expect(filter).toContainText('已中奖')
+})
+
 test('抽奖列表和参与记录翻页失败恢复原页码，重试成功才显示新页', async ({ page }) => {
   await mockApi(page)
   let listFailure = true, detailFailure = true

@@ -11,13 +11,15 @@ import { time } from '../api'
 import { ruleContent } from '../presentation'
 import { useWorkspace } from '../workspace'
 import { useRefresh } from '../composables/useRefresh'
-import { savedFilters } from '../navigation'
 
 const props = defineProps<{ groupId: number; refreshKey: number }>()
 const { catalog, me, mutations } = useWorkspace()
-const query = reactive({ query: '', kind: '', enabled: '', source: '', ...savedFilters('rules/query').extra })
+const query = reactive({ query: '', kind: '', enabled: '', source: '' })
 const applied = reactive({ ...query })
-const { rows, total, pagination, busy, error, safe, load, filters } = useRecords<Rule>(() => props.groupId, 'rules/query', () => ({ ...applied }), values => { Object.assign(query, values); Object.assign(applied, values) })
+const { rows, total, pagination, busy, error, safe, load, filters } = useRecords<Rule>(
+  () => props.groupId, 'rules/query', () => ({ ...applied }),
+  values => { Object.assign(query, values); Object.assign(applied, values) },
+  { kind: Object.keys(catalog.value?.rules?.kinds ?? {}), enabled: ['true', 'false'], source: ['shared', 'local', 'learned'] })
 const selected = ref<Rule[]>([])
 const detail = ref<Rule | null>(null), switching = ref('')
 async function toggleRule(row: Rule, enabled: boolean) {

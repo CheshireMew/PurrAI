@@ -30,7 +30,8 @@ import SystemPage from './pages/SystemPage.vue'
 import MembersPage from './pages/MembersPage.vue'
 import OperationsPage from './pages/OperationsPage.vue'
 import ChatDiagnosticsPage from './pages/ChatDiagnosticsPage.vue'
-import { navigate, observeNavigation, route } from './navigation'
+import { bindNavigation, markGroupFallback, navigate, observeNavigation, pendingGroupForReload, route } from './navigation'
+import { preferences } from './preferences'
 import { confirmNavigation, hasPendingDrafts, protectWindowClose } from './drafts'
 import { workspacePages, workspaceSections } from './workspaceNavigation'
 
@@ -49,6 +50,7 @@ const pageComponents: Record<string, Component> = { groups: GroupsPage, members:
   rules: RulesPage, 'auto-replies': AutoRepliesPage, 'group-menu': GroupMenuPage, messages: MessageArchive, violations: ViolationsPage,
   whitelist: WhitelistPage, admins: PermissionsPage, system: SystemPage }
 const availablePages = computed(() => workspacePages.filter(item => me.value?.root || !item.rootOnly))
+const local = computed(() => preferences(me.value?.id))
 const navigation = workspaceSections.filter(item => item.id !== 'system')
 const currentPage = computed(() => workspacePages.find(item => item.id === page.value)!)
 const activeNavigation = computed(() => currentPage.value.section)
@@ -58,19 +60,51 @@ const pageProps = computed(() => ({ refreshKey: refreshKey.value,
   ...(currentPage.value.requiresGroup || page.value === 'groups' ? {groupId: selected.value} : {}) }))
 if (!workspacePages.some(item => item.id === page.value)) page.value = 'overview'
 let restoringNavigation = false
+let pendingGroup: number | null = null
+function resolveGroup(id: number | null) {
+  if (id === null) return null
+  return groups.value.find(group => group.id === id)?.id
+    ?? groups.value.find(group => group.previous_ids?.includes(id))?.id ?? null
+}
+function rememberPage() {
+  const item = currentPage.value
+  local.value.save('page', item.id)
+  if (!item.secondary) local.value.save('section.' + item.section, item.id)
+}
+function rememberGroup() {
+  if (pendingGroup === null && selected.value !== null) local.value.save('group', String(selected.value))
+}
+function openSection(section: string, fallback: string) {
+  if (activeNavigation.value === section) return
+  const options = availablePages.value.filter(item => item.section === section && !item.secondary)
+  return changePage(local.value.choice('section.' + section, options.map(item => item.id), fallback))
+}
 watch(route, current => {
+  if (starting.value || !me.value) return
   restoringNavigation = true
   page.value = availablePages.value.some(item => item.id === current.page) ? current.page : 'overview'
-  if (current.group !== null && groups.value.some(item => item.id === current.group)) selected.value = current.group
+  if (current.group !== null && current.group !== selected.value) {
+    const resolved = resolveGroup(current.group)
+    if (resolved !== null) { pendingGroup = null; selected.value = resolved }
+  }
   restoringNavigation = false
+  if (current.group !== selected.value || current.page !== page.value) navigate(page.value, selected.value, true)
 }, {flush: 'sync'})
-watch([page, selected], () => { if (!starting.value && !restoringNavigation) navigate(page.value, selected.value) }, {flush: 'sync'})
+watch([page, selected], ([nextPage, nextGroup], [oldPage, oldGroup]) => {
+  if (starting.value || !me.value) return
+  if (oldPage !== nextPage) rememberPage()
+  if (oldGroup !== nextGroup) rememberGroup()
+  if (!restoringNavigation) navigate(nextPage, nextGroup)
+}, {flush: 'sync'})
 const needsGroup = computed(() => currentPage.value.requiresGroup)
 async function changePage(value: string) {
   if (value !== page.value && await confirmNavigation()) page.value = value
 }
 async function changeGroup(value: number) {
-  if (value !== selected.value && await confirmNavigation()) selected.value = value
+  if (value !== selected.value && await confirmNavigation() && resolveGroup(value) === value) {
+    pendingGroup = null
+    selected.value = value
+  }
 }
 function skipToContent() { document.getElementById('main-content')?.focus() }
 watch(page, async () => {
@@ -92,8 +126,13 @@ async function reloadGroups() {
     warning = response.headers.get('X-PurrAI-Groups-Partial') === 'true'
       ? '部分群权限暂未核实，当前显示已确认的群；稍后可刷新重试。' : ''
   }), result => {
-  groups.value = result; groupWarning.value = warning
-  if (!groups.value.some(group => group.id === selected.value)) selected.value = groups.value.find(group => group.previous_ids?.includes(selected.value!))?.id ?? groups.value[0]?.id ?? null
+    groups.value = result; groupWarning.value = warning
+    const wanted = pendingGroup ?? selected.value ?? local.value.group()
+    const resolved = resolveGroup(wanted)
+    // A partial permission check can temporarily omit the user's preferred group.
+    pendingGroup = warning && resolved === null ? wanted : null
+    selected.value = resolved ?? resolveGroup(selected.value) ?? resolveGroup(local.value.group()) ?? result[0]?.id ?? null
+    if (!starting.value) markGroupFallback(selected.value, pendingGroup)
   }, reason => { throw reason })
 }
 function expireSession() { groupReads.cancel(); me.value = null }
@@ -142,12 +181,21 @@ async function connect() {
   starting.value = true; startupError.value = ''; error.value = ''
   try {
     me.value = await api<User>('/api/me'); setCsrf(me.value.csrf)
+    const changedAccount = bindNavigation(me.value.id)
+    const allowed = availablePages.value.map(item => item.id)
+    page.value = changedAccount || !location.hash || location.hash === '#/'
+      ? local.value.choice('page', allowed, 'overview')
+      : allowed.includes(route.value.page) ? route.value.page : 'overview'
+    selected.value = route.value.group ?? local.value.group()
+    pendingGroup = pendingGroupForReload()
     actionRequests.useUser(me.value.id)
     mutations.useUser(me.value.id)
     const [metadata] = await Promise.all([api<AdminCatalog>('/api/catalog'), reloadGroups()])
     configureCatalog(metadata)
-    if (!availablePages.value.some(item => item.id === page.value)) page.value = 'overview'
+    rememberPage()
+    rememberGroup()
     navigate(page.value, selected.value, true)
+    markGroupFallback(selected.value, pendingGroup)
   } catch (reason) {
     if (reason instanceof ApiError && reason.status === 401) me.value = null
     else startupError.value = (reason as Error).message
@@ -200,7 +248,7 @@ onUnmounted(() => { clearInterval(timer); stopNavigation(); window.removeEventLi
 <CatMark class="cat"/> PurrAI</a>
 </div>
 <nav id="workspace-nav" aria-label="管理导航">
-<button v-for="item in navigation" :key="item.id" :class="{ active: activeNavigation === item.id }" :aria-current="activeNavigation === item.id ? 'page' : undefined" @click="activeNavigation !== item.id && changePage(item.page)">
+<button v-for="item in navigation" :key="item.id" :class="{ active: activeNavigation === item.id }" :aria-current="activeNavigation === item.id ? 'page' : undefined" @click="openSection(item.id, item.page)">
 <el-icon>
 <component :is="sectionIcons[item.id]"/>
 </el-icon>
@@ -223,7 +271,7 @@ onUnmounted(() => { clearInterval(timer); stopNavigation(); window.removeEventLi
 <div class="top-actions">
 <el-tooltip v-if="me.local_dev" content="操作只写入本机测试数据，不连接真实 Telegram 群"><el-tag type="info">本地测试</el-tag></el-tooltip>
 <el-tooltip content="刷新当前页面" placement="bottom"><el-button :icon="Refresh" circle aria-label="刷新" :aria-busy="busy" @click="refreshView"/></el-tooltip>
-<el-tooltip v-if="me.root" content="系统维护" placement="bottom"><el-button :icon="Setting" circle aria-label="系统维护" :aria-pressed="activeNavigation === 'system'" @click="changePage('system')"/></el-tooltip>
+<el-tooltip v-if="me.root" content="系统维护" placement="bottom"><el-button :icon="Setting" circle aria-label="系统维护" :aria-pressed="activeNavigation === 'system'" @click="openSection('system', 'system')"/></el-tooltip>
 <el-tooltip v-if="!me.local_dev" content="退出登录" placement="bottom"><el-button :icon="SwitchButton" circle aria-label="退出登录" @click="logout"/></el-tooltip>
 </div>
 </header>

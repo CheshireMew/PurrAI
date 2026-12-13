@@ -7,11 +7,13 @@ import { combineTasks, useTask } from '../composables/useTask'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { useRefresh } from '../composables/useRefresh'
 import { useWorkspace } from '../workspace'
+import { usePreferences } from '../preferences'
 import { useDraftClose } from '../composables/useDraftClose'
 import { beijingInput, entryStates, lotteryStates, newLottery, probability, type Lottery, type LotteryConfig, type LotteryDetail, type LotteryPrize } from '../lottery'
 
 const props = defineProps<{ groupId: number; refreshKey: number }>()
 const { mutations } = useWorkspace()
+const local = usePreferences(props.groupId)
 const actions = useTask(), listing = useLatestRequest(), details = useLatestRequest(), safe = actions.safe
 const { busy, error } = combineTasks(actions, listing, details)
 const base = () => `/api/groups/${props.groupId}/lotteries`
@@ -47,7 +49,11 @@ async function load() {
   }, () => { loadError.value = listing.error.value; page.value = acceptedPage })
 }
 async function showDetail(id: string, reset = true): Promise<boolean> {
-  if (reset) restoreEntries(1, '')
+  if (reset) {
+    const row = rows.value.find(item => item.id === id)
+    const options = row ? Object.keys(entryStates(row)) : []
+    restoreEntries(1, local.choice('lottery.' + id, options, ''))
+  }
   const candidate = { id, page: entryPage.value, state: entryState.value }
   return details.run(() => api<LotteryDetail>(`${base()}/${id}?${new URLSearchParams({page_number: String(candidate.page), entry_state: candidate.state})}`),
     data => {
@@ -56,6 +62,9 @@ async function showDetail(id: string, reset = true): Promise<boolean> {
         detail.value = data
         void showDetail(id, false)
         return
+      }
+      if (acceptedEntries.id === id && candidate.state !== acceptedEntries.state) {
+        local.save('lottery.' + id, candidate.state)
       }
       detail.value = data; acceptedEntries = candidate
       const index = rows.value.findIndex(row => row.id === id)
@@ -139,7 +148,11 @@ function schedule(row: Lottery) {
   return row.config.draw_mode === 'time' ? `${row.config.mode === 'raffle' ? '定时开奖' : '定时结束'} · ${row.config.ends_at ? time(row.config.ends_at) + '（北京时间）' : '待设置'}`
     : row.config.draw_mode === 'participants' ? `满 ${row.config.participant_target} 人开奖` : row.config.mode === 'raffle' ? '手动开奖' : '手动结束'
 }
-watch([entryPage, entryState], () => { if (!restoringEntries && detail.value) void showDetail(detail.value.id, false) }, { flush: 'sync' })
+watch(entryPage, () => { if (!restoringEntries && detail.value) void showDetail(detail.value.id, false) }, { flush: 'sync' })
+function filterEntries(state: string) {
+  restoreEntries(1, state)
+  if (detail.value) void showDetail(detail.value.id, false)
+}
 const live = (row: Lottery) => row.state === 'open' || row.state === 'settling'
 useRefresh(async () => { await load(); if (detail.value) await showDetail(detail.value.id, false) }, () => props.refreshKey,
   () => !busy.value && !confirming.value && !editor.value && (detail.value
@@ -234,7 +247,7 @@ useRefresh(async () => { await load(); if (detail.value) await showDetail(detail
       <el-alert v-if="delivery?.state === 'failed'" type="warning" :title="`公告发送失败：${delivery.error}`" :closable="false"/>
       <p v-else-if="delivery" class="muted">{{ delivery.phase === 'result' ? '结果公告' : '活动公告' }}{{ delivery.state === 'pending' ? '发送中' : delivery.state === 'succeeded' ? '已发送' : '已取消' }}</p>
       <h3>参与和领奖记录</h3>
-      <el-select v-model="entryState" aria-label="筛选参与记录" @change="entryPage = 1"><el-option label="全部记录" value=""/><el-option v-for="(label, value) in recordStates" :key="value" :label="label" :value="value"/></el-select>
+      <el-select :model-value="entryState" aria-label="筛选参与记录" @update:model-value="filterEntries"><el-option label="全部记录" value=""/><el-option v-for="(label, value) in recordStates" :key="value" :label="label" :value="value"/></el-select>
       <div class="lottery-records">
         <article v-for="entry in detail.entries" :key="entry.id" class="lottery-entry">
           <div><strong>{{ entry.display_name || entry.user_id }}</strong><span class="muted"> · {{ entry.user_id }} · {{ time(entry.created_at) }}</span></div>

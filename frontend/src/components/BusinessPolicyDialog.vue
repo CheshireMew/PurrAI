@@ -5,6 +5,7 @@ import { api } from '../api'
 import type { BusinessDocument, BusinessPolicy, BusinessRule } from '../businessPolicy'
 import { actions, expression } from '../businessPolicy'
 import { useWorkspace } from '../workspace'
+import { usePreferences } from '../preferences'
 import { combineTasks, useTask } from '../composables/useTask'
 import { useLatestRequest } from '../composables/useLatestRequest'
 import { useDraftClose } from '../composables/useDraftClose'
@@ -21,10 +22,18 @@ const props = defineProps<{ open: boolean; groupId: number }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 const dialog = computed({ get: () => props.open, set: value => { if (!value) emit('close') } })
 const { mutations } = useWorkspace()
+const local = usePreferences()
 const tasks = useTask(), reads = useLatestRequest(), safe = tasks.safe
 const { busy, error } = combineTasks(tasks, reads)
 const baseline = ref<BusinessPolicy | null>(null), document = ref<BusinessDocument | null>(null)
 const tab = ref('rules'), stageId = ref('advertising'), ruleId = ref(''), conditionId = ref(''), viewId = ref('')
+const tabs = computed(() => [
+  'rules', 'conditions', 'views',
+  ...(document.value?.reason_policy ? ['reason-policy'] : []),
+  ...(document.value?.recognition ? ['recognition'] : []),
+  ...(document.value?.ai_review_instructions !== undefined ? ['ai-review'] : []),
+])
+watch(tab, value => { if (document.value && tabs.value.includes(value)) local.save('policy.tab', value) })
 const stage = computed(() => document.value?.stages.find(item => item.id === stageId.value))
 const rule = computed(() => stage.value?.rules.find(item => item.id === ruleId.value))
 const condition = computed(() => document.value?.conditions.find(item => item.id === conditionId.value))
@@ -37,13 +46,18 @@ const { requestClose } = useDraftClose(() => dirty.value, () => emit('close'), (
 async function load() {
   await reads.run(() => api<BusinessPolicy>('/api/settings/business-policy'), response => {
     baseline.value = response; document.value = structuredClone(response.document)
-    stageId.value = response.document.stages.find(item => item.id === 'advertising')?.id || response.document.stages[0]?.id || ''
+    tab.value = local.choice('policy.tab', tabs.value, 'rules')
+    const stages = response.document.stages.map(item => item.id)
+    stageId.value = local.choice('policy.stage', stages, stages.includes('advertising') ? 'advertising' : stages[0] || '')
     conditionId.value = response.document.conditions[0]?.id || ''; viewId.value = response.document.views[0]?.id || ''
     ruleId.value = stage.value?.rules[0]?.id || ''; invalidate()
   })
 }
-watch(() => props.open, open => { if (open) { baseline.value = null; document.value = null; error.value = ''; tab.value = 'rules'; void load() } else reads.cancel() }, {flush: 'sync'})
-watch(stageId, () => { ruleId.value = stage.value?.rules[0]?.id || '' })
+watch(() => props.open, open => { if (open) { baseline.value = null; document.value = null; error.value = ''; void load() } else reads.cancel() }, {flush: 'sync'})
+watch(stageId, value => {
+  if (stage.value) local.save('policy.stage', value)
+  ruleId.value = stage.value?.rules[0]?.id || ''
+})
 function addRule() {
   if (!stage.value) return
   const item: BusinessRule = { id: 'rule-' + crypto.randomUUID(), title: '新规则', reason: '新规则命中', enabled: true,

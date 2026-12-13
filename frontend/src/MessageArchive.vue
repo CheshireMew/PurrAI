@@ -9,9 +9,11 @@ import ArchiveStorageDialog from './components/ArchiveStorageDialog.vue'
 import DateRangeFilter from './components/DateRangeFilter.vue'
 import ArchiveRulePreviewDialog from './components/ArchiveRulePreviewDialog.vue'
 import { route, savedFilters, saveFilters } from './navigation'
+import { usePreferences } from './preferences'
 import { operationError } from './presentation'
 
 const props = defineProps<{ groupId: number; refreshKey: number }>()
+const local = usePreferences(props.groupId)
 const recording = ref<ArchiveRecording>({ state: 'unknown', reason: '' })
 const recordingLabels: Record<string, string> = { active: '正在记录新消息', disabled: '已停止记录新消息', capacity_paused: '容量不足，已暂停记录' }
 const recordingLabel = computed(() => recordingLabels[recording.value.state] || '归档状态待确认')
@@ -32,15 +34,23 @@ function restoreQuery() {
   requested.value = typeof saved.query === 'string' ? saved.query : ''
   page.value = Number.isInteger(saved.page) && saved.page > 0 ? saved.page : 1
   const query = new URLSearchParams(requested.value)
+  if (!route.value.params.has('filter')) {
+    const type = local.choice('messages.type', Object.keys(types), '')
+    const deletion = local.choice('messages.deletion', Object.keys(states), '')
+    if (type) query.set('message_type', type)
+    if (deletion) query.set('deletion', deletion)
+    if (local.choice('messages.flagged', ['true'], '') === 'true') query.set('flagged', 'true')
+    requested.value = query.toString()
+  }
   for (const key of ['query', 'sender_id', 'message_type', 'deletion'] as const) filters[key] = query.get(key) || ''
   filters.flagged = query.get('flagged') === 'true'
   const dateText = (value: string) => new Date(Number(value) * 1000 + 8 * 3600000).toISOString().slice(0, 19).replace('T', ' ')
   const after = query.get('after'), before = query.get('before')
   try { filters.dates = after && before ? [dateText(after), dateText(before)] : null } catch { filters.dates = null }
 }
-restoreQuery()
 const states: Record<string, string> = { not_requested: '未发起删除', pending: '等待删除', failed: '删除失败', deleted: 'PurrAI 已确认删除', already_absent: '删除时已不存在' }
 const types: Record<string, string> = { text: '文字', checklist: '核对清单', rich_message: '富文本', game: '游戏', invoice: '账单', photo: '图片', video: '视频', document: '文件', animation: '动图', sticker: '贴纸', voice: '语音', audio: '音频', video_note: '视频留言', contact: '联系人', location: '位置', venue: '地点', poll: '投票', service: '群事件', unknown: '历史摘录' }
+restoreQuery()
 const exportUrl = computed(() => `/api/groups/${props.groupId}/messages/export?${applied.value}`)
 async function load(apply = false, change = false) {
   details.error.value = ''
@@ -50,7 +60,7 @@ async function load(apply = false, change = false) {
     if (apply) {
       if (filters.sender_id && !/^-?\d+$/.test(filters.sender_id.trim())) throw new Error('请填写有效的用户或频道数字 ID')
       const query = new URLSearchParams()
-      for (const key of ['query', 'sender_id', 'message_type', 'deletion'] as const) if (filters[key].trim()) query.set(key, filters[key].trim())
+      for (const key of ['query', 'sender_id', 'message_type', 'deletion'] as const) if (filters[key]?.trim()) query.set(key, filters[key].trim())
       if (filters.flagged) query.set('flagged', 'true')
       applyBeijingDates(query, filters.dates)
       candidate = query.toString()
@@ -62,6 +72,12 @@ async function load(apply = false, change = false) {
   }, ({ result, query, number }) => {
     rows.value = result.items; total.value = result.total
     applied.value = query; page.value = acceptedPage = number
+    if (apply) {
+      const params = new URLSearchParams(query)
+      local.save('messages.type', params.get('message_type') || '')
+      local.save('messages.deletion', params.get('deletion') || '')
+      local.save('messages.flagged', params.get('flagged') || '')
+    }
     hasResult.value = true; retained.value = false; sampleIds.value = []
     const saved = {section: 'messages', query, page: number}
     written = JSON.stringify(saved); saveFilters(saved, !(apply || change))
