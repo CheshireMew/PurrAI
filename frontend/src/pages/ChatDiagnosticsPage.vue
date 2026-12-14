@@ -30,15 +30,19 @@ restore()
 async function load(change: boolean | number = false) {
   const stored = {section: 'chat', ...applied, page: page.value}
   await run(async () => {
-    if (applied.topic && !/^\d+$/.test(applied.topic)) throw new Error('话题 ID 请填写非负整数，普通群聊天使用 0')
-    const query = new URLSearchParams({page_number: String(page.value), state: applied.state})
-    if (applied.topic) query.set('topic_id', applied.topic)
+    if (stored.topic && !/^\d+$/.test(stored.topic)) throw new Error('话题 ID 请填写非负整数，普通群聊天使用 0')
+    // Persist the user's filter before fetching; a reload can interrupt either request.
+    if (change) {
+      if (change === true) local.save('chat.state', stored.state)
+      written = JSON.stringify(stored); saveFilters(stored)
+    }
+    const query = new URLSearchParams({page_number: String(stored.page), state: stored.state})
+    if (stored.topic) query.set('topic_id', stored.topic)
     const [diagnostics, runtime] = await Promise.all([api<Diagnostics>(`/api/groups/${props.groupId}/chat/diagnostics?${query}`), api<ChatStatus>(`/api/groups/${props.groupId}/chat`)])
     return {diagnostics, runtime}
   }, result => {
     data.value = result.diagnostics; status.value = result.runtime
-    if (change === true) local.save('chat.state', stored.state)
-    written = JSON.stringify(stored); saveFilters(stored, !change)
+    if (!change) { written = JSON.stringify(stored); saveFilters(stored, true) }
   })
 }
 async function search() { applied = {topic: topic.value.trim(), state: state.value || ''}; page.value = 1; await load(true) }

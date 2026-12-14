@@ -1668,12 +1668,22 @@ test('功能完善：应急保护与原设置分开并要求核对原因', async
 
 test('功能完善：新页面在手机展示且聊天诊断保留话题筛选', async ({ page }) => {
   await mock(page)
+  let release!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  await page.route(url => url.pathname.endsWith('/chat/diagnostics') && url.searchParams.get('topic_id') === '23', async route => {
+    await blocked
+    await route.fallback()
+  })
   await page.setViewportSize({width: 390, height: 844})
   await page.goto('/#/chat?group=-1001')
   await page.getByRole('textbox', {name: '聊天话题 ID', exact: true}).fill('23')
-  await page.getByRole('button', {name: '查询聊天处理', exact: true}).click()
-  await page.reload()
-  await expect(page.getByRole('textbox', {name: '聊天话题 ID', exact: true})).toHaveValue('23')
+  try {
+    const started = page.waitForRequest(url => url.url().includes('topic_id=23'))
+    await page.getByRole('button', {name: '查询聊天处理', exact: true}).click()
+    await started
+    await page.reload()
+    await expect(page.getByRole('textbox', {name: '聊天话题 ID', exact: true})).toHaveValue('23')
+  } finally { release() }
   for (const id of ['chat', 'members', 'operations']) {
     await page.goto(`/#/${id}?group=-1001`)
     await expect(page.locator('.panel').first()).toBeVisible()
