@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import select
 
-from conftest import drain, join
+from conftest import drain, join, message
 from purrai.management import Management
 from purrai.models import Action, Group, Member, Verification, now
 from purrai.schemas import ActionInput
@@ -219,8 +219,8 @@ async def test_new_ban_can_escalate_an_external_partial_restriction(env, kind):
         group = await session.get(Group, -1001)
         group.settings = {**group.settings, "inline_buttons_ban": True}
         await enqueue(session, kind, "new-ban", -1001, 42,
-            {"ad_evidence": {"message": {"reply_markup": {"inline_keyboard": [
-                [{"text": "test", "url": "https://example.org"}]]}}}})
+            {"ad_evidence": {"message": message(1, "test", reply_markup={"inline_keyboard": [
+                [{"text": "test", "url": "https://example.org"}]]})}})
     telegram.members[(-1001, 42)] = {"status": "restricted", "is_member": True,
         "until_date": 0, **telegram.defaults, "can_invite_users": False}
     await drain(service)

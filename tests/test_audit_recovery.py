@@ -135,7 +135,7 @@ async def test_packet_refund_cap_keeps_pending_and_recovers_once_after_restart(c
     settings, db, _, _ = env
     async with db.transaction() as session:
         account = await user_account(session, -1001, {"id": 42, "first_name": "发送者"})
-        await credit(session, account, MAX_POINTS, "refund-fund", "adjustment", "测试入账")
+        await credit(session, account, MAX_POINTS, "refund-fund", "import", "测试导入期初余额")
         packet = await create_packet(session, account, await get_policy(session, -1001), message(301, ""), ["10"])
         if not unavailable:
             await credit(session, account, 10, "refund-top-up", "adjustment", "测试补充余额")
@@ -249,7 +249,7 @@ async def test_lottery_blocked_prefix_does_not_starve_later_batches(client, env,
     async with db.transaction() as session:
         for user in users:
             account = await user_account(session, -1001, {"id": user, "first_name": "参与者"})
-            await credit(session, account, MAX_POINTS, f"lottery-fund:{user}", "adjustment", "测试入账")
+            await credit(session, account, MAX_POINTS, f"lottery-fund:{user}", "import", "测试导入期初余额")
     options = {"mode": "instant", "entry_cost": 1, "prizes": [
         {"name": "积分奖", "kind": "points", "points": 10, "quantity": 203}]} if settlement == "prize" else {"entry_cost": 1}
     row = await operate(client, await create(client, **options), "publish")
@@ -281,7 +281,7 @@ async def test_lottery_blocked_prefix_does_not_starve_later_batches(client, env,
                 user = 20000 + index
                 async with db.transaction() as session:
                     account = await user_account(session, -1001, {"id": user, "first_name": "新参与者"})
-                    await credit(session, account, MAX_POINTS, f"new-fund:{user}", "adjustment", "测试入账")
+                    await credit(session, account, MAX_POINTS, f"new-fund:{user}", "import", "测试导入期初余额")
                 entry = await join(db, arriving, user=user)
                 arriving_ids.add(entry["id"])
                 async with db.transaction() as session:
