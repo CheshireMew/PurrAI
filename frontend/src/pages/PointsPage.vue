@@ -75,6 +75,8 @@ async function saveSettings() {
 }
 const mode = ref(''), selected = ref<Account | null>(null)
 const form = reactive({ name: '', userId: '', delta: 0, reason: '' })
+const maxManualAdd = 100
+const overAddLimit = computed(() => mode.value === 'adjust' && form.delta > maxManualAdd)
 const formBaseline = ref('')
 const { requestClose: closeAccount } = useDraftClose(() => JSON.stringify(form) !== formBaseline.value,
   () => { mode.value = ''; error.value = '' }, () => busy.value, () => !!mode.value)
@@ -90,6 +92,7 @@ function numericId() {
   return Number(form.userId)
 }
 async function save() {
+  if (overAddLimit.value) return
   const success = await safe(async () => {
     const row = selected.value
     if (mode.value === 'adjust') {
@@ -178,7 +181,7 @@ useRefresh(load, () => props.refreshKey)
     <p class="muted config-wide">按本人在本群的历史最高积分判断，签到积分也计入；消费或扣分后仍保留资格。达到新人门槛解除新人限制，达到广告门槛后跳过 AI 广告审核及样本匹配，并享有所选额外豁免。黑名单账号和指定推广目标、按钮、刷屏及人工处罚仍然生效。</p>
     <el-form-item v-for="(_, key) in aliases" :key="key" :label="commandLabels[key]"><el-input v-model="aliases[key]" type="textarea" :rows="2" :aria-label="commandLabels[key]" placeholder="每行一个口令，清空可停用"/></el-form-item>
     <p class="muted config-wide">每日额度按北京时间零点重置；延后结算的聊天积分归入发言当天。奖励或每日上限设为 0 可关闭对应加分；转发、重复内容、违规消息不加分。红包格式：口令 总积分 份数，回复某位群友时为专属红包。</p>
-    <p class="muted config-wide">管理员回复群友消息，发送加分或扣分口令及正整数即可调整积分，口令与数字之间的空格可省略。所有群友都可用回复查询口令查看对方，不回复则查自己。口令留空可停用。</p>
+    <p class="muted config-wide">管理员回复群友消息，发送加分或扣分口令及正整数，空格可省略。每次最多添加 {{ maxManualAdd }} 积分。所有群友都可用回复查询口令查看对方，不回复则查自己。口令留空可停用。</p>
     <el-button type="primary" :loading="busy" native-type="submit">保存积分设置</el-button>
   </el-form>
 </details>
@@ -217,7 +220,8 @@ useRefresh(load, () => props.refreshKey)
     <p v-if="selected">{{ selected.display_name || '未显示昵称' }} · 当前 {{ selected.balance }} 积分</p>
     <template v-if="mode === 'adjust'">
       <el-form-item label="变动积分"><el-input-number v-model="form.delta" :precision="0" aria-label="变动积分"/></el-form-item>
-      <p class="muted">正数增加，负数扣除。保存后为 {{ (selected?.balance || 0) + (form.delta || 0) }} 积分。</p>
+      <el-alert v-if="overAddLimit" :title="`每次最多添加 ${maxManualAdd} 积分。`" type="error" :closable="false"/>
+      <p v-else class="muted">正数加分，每次最多 {{ maxManualAdd }} 分。负数扣分。保存后为 {{ (selected?.balance || 0) + (form.delta || 0) }} 积分。</p>
     </template>
     <template v-else>
       <el-form-item label="昵称"><el-input v-model="form.name" maxlength="250" aria-label="积分账户昵称"/></el-form-item>
@@ -227,7 +231,7 @@ useRefresh(load, () => props.refreshKey)
     <el-form-item v-if="mode !== 'create'" label="原因"><el-input v-model="form.reason" type="textarea" maxlength="1000" aria-label="修改原因"/></el-form-item>
     <el-alert v-if="error" :title="error" type="error" :closable="false"/>
   </el-form>
-  <template #footer><el-button :disabled="busy" @click="closeAccount">取消</el-button><el-button type="primary" :loading="busy" @click="save">保存</el-button></template>
+  <template #footer><el-button :disabled="busy" @click="closeAccount">取消</el-button><el-button type="primary" :disabled="overAddLimit" :loading="busy" @click="save">保存</el-button></template>
 </el-dialog>
 <el-dialog v-model="historyOpen" title="积分流水" class="form-dialog" width="min(900px, 96vw)" @close="historyReads.cancel()">
   <template v-if="history"><p>{{ history.account.display_name || '未显示昵称' }} · 当前 {{ history.account.balance }} 积分</p>

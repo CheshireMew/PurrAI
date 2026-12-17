@@ -5,7 +5,7 @@ from pathlib import Path
 
 from purrai.db import Database
 from purrai.errors import ManagementError
-from purrai.points import PointsLedger
+from purrai.points import MAX_MANUAL_ADD, PointsLedger
 from purrai.points_schemas import PointsAdjustment, PointsIdentity, PointsImportInput
 from purrai.process_lock import ProcessLock
 
@@ -29,7 +29,8 @@ def add_points_parser(sub):
         change.add_argument("--reason", required=True)
         change.add_argument("--request-id", required=True)
         if name == "adjust":
-            change.add_argument("--delta", type=int, required=True)
+            change.add_argument("--delta", type=int, required=True,
+                                help=f"正数加分，负数扣分，每次最多添加 {MAX_MANUAL_ADD} 积分")
         else:
             change.add_argument("--user-id", type=int)
             change.add_argument("--name", required=True)

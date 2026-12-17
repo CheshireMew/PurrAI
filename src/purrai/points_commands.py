@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 
 from purrai.errors import ManagementError
 from purrai.models import PointsAccount, now
+from purrai.points import check_manual_add
 from purrai.points_policy import get_policy
 from purrai.points_rewards import credit, user_account
 from purrai.points_schemas import MAX_POINTS
@@ -47,6 +48,8 @@ async def adjust_from_reply(call, session, action, group, policy, kind, argument
     if account is None and amount < 0:
         raise ManagementError(409, "积分不足，尚无可扣除的积分。")
     if account is None:
+        # A rejected command must not create an empty account.
+        check_manual_add(amount)
         account = await user_account(session, group.id, target)
     message = action.payload["message"]
     result = await credit(session, account, amount, f"admin-adjust:{group.id}:{message['message_id']}", "adjustment",

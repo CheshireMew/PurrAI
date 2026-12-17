@@ -58,6 +58,25 @@ async def test_adjust_replay_stale_balance_and_ledger(client):
     assert sum(item["delta"] for item in history["items"]) == history["account"]["balance"] == 70
 
 
+async def test_manual_add_limit_is_per_adjustment_and_only_for_credits(client):
+    path = "/api/groups/-1001/points"
+    await client.post(path + "/import", json=sample())
+    row = (await client.get(path)).json()["items"][0]
+    url = f"{path}/{row['id']}"
+
+    async def adjust(delta, version):
+        return await client.post(url + "/adjust", json={"delta": delta, "reason": "调整测试", "version": version},
+                                 headers={"Idempotency-Key": f"manual-limit-{version}-{delta}"})
+
+    rejected = await adjust(101, 1)
+    assert rejected.status_code == 422 and "每次最多添加 100 积分" in rejected.text
+    history = (await client.get(url + "/history")).json()
+    assert history["total"] == 1 and history["account"]["version"] == 1 and history["account"]["balance"] == 100
+    assert (await adjust(100, 1)).json()["balance"] == 200
+    assert (await adjust(100, 2)).json()["balance"] == 300
+    assert (await adjust(-201, 3)).json()["balance"] == 99
+
+
 async def test_identity_duplicate_names_rebinding_and_isolation(client, env):
     _, db, _, _ = env
     path = "/api/groups/-1001/points"

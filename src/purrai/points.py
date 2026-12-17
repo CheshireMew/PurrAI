@@ -12,6 +12,13 @@ from purrai.group_access import GroupAccess
 from purrai.points_schemas import MAX_POINTS
 from purrai.serialization import row_dict
 
+MAX_MANUAL_ADD = 100
+
+
+def check_manual_add(delta):
+    if delta > MAX_MANUAL_ADD:
+        raise ManagementError(422, f"每次最多添加 {MAX_MANUAL_ADD} 积分。")
+
 
 def prepare_import(group_id, body, actor, preview):
     payload = body.model_dump()
@@ -76,6 +83,8 @@ class PointsLedger:
         Callers own replay and version checks; all balance mutations share the
         same bounds, version increment and ledger write here.
         """
+        if kind == "adjustment":
+            check_manual_add(delta)
         if not 0 <= account.balance + delta <= MAX_POINTS:
             raise ManagementError(409, "积分不足或积分超出允许范围")
         account.balance += delta

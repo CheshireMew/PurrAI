@@ -379,6 +379,23 @@ async def test_admin_reply_adjust_lookup_replay_and_ledger(client, env, separato
     await runtime.stop()
 
 
+async def test_reply_add_limit_rejects_excess_before_opening_or_crediting_account(client, env):
+    _, db, tg, service = env
+    await admin_commands(client, tg, add=["添加积分", "活动奖励"])
+    bot = PointsBot(db, tg)
+    for i, text in enumerate(["添加积分101", "活动奖励 100", "活动奖励 101", "添加积分100", "减少积分150"]):
+        assert await bot.observe(user_message(170 + i, text, user_id=1, reply_to_message=target_reply()))
+        await drain(service)
+        if i == 0:
+            assert await balance(db, 43) is None
+    assert await balance(db, 43) == 50
+    async with db.sessions() as session:
+        deltas = await session.scalars(select(PointsEntry.delta).order_by(PointsEntry.created_at))
+        assert list(deltas) == [100, 100, -150]
+    replies = [args["text"] for method, args in tg.calls if method == "send_message"]
+    assert sum("每次最多添加 100 积分" in reply for reply in replies) == 2
+
+
 @pytest.mark.parametrize("separator", [" ", ""])
 async def test_admin_permission_is_current_and_lookup_cannot_credit(client, env, separator):
     _, db, tg, service = env
