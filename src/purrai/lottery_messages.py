@@ -1,6 +1,7 @@
 """Telegram lottery cards and receipts use HTML. Private admin panels use plain text."""
 from datetime import datetime
 from html import escape
+from urllib.parse import quote
 
 from sqlalchemy import select
 
@@ -18,9 +19,10 @@ def reward_label(points, fulfilled):
     return "已发放" if fulfilled else "待管理员发放"
 
 
-def mention(user_id, name):
+def mention(user_id, name, username=""):
     label = " ".join(name.split())[:60] or "群友"
-    return f'<a href="tg://user?id={int(user_id)}">{escape(label)}</a>'
+    link = f"https://t.me/{quote(username, safe='')}" if username else f"tg://user?id={int(user_id)}"
+    return f'<a href="{link}">{escape(label)}</a>'
 
 
 def prize_status(entry):
@@ -140,7 +142,7 @@ def keyboard(row):
     return {"inline_keyboard": buttons}
 
 
-async def public_result(session, row):
+async def public_result(session, row, *, call=None):
     title = escape(row.config["title"])
     status = STATES[row.state]
     if row.state == "cancelled":
@@ -150,7 +152,7 @@ async def public_result(session, row):
         if not row.draw_count:
             lines.append("本场无人报名。")
         else:
-            lines.extend(await winner_lines(session, row))
+            lines.extend(await winner_lines(session, row, call=call))
     else:
         lines = [f"🎲 <b>{title} · {status}</b>"]
         if not any(await remaining_prizes(session, row)):
@@ -158,11 +160,12 @@ async def public_result(session, row):
     return "\n".join(lines)
 
 
-async def winner_lines(session, row):
+async def winner_lines(session, row, *, call=None):
     # Keep a single reliable delivery. Reserve space for the title and result header.
     available = 3700
     lines = []
     previous = None
+    users, complete = {}, False
     query = select(LotteryEntry).where(LotteryEntry.lottery_id == row.id, LotteryEntry.state == "won")
     winners = await session.stream_scalars(query.order_by(LotteryEntry.prize_index, LotteryEntry.fulfilled, LotteryEntry.id)
                                           .execution_options(yield_per=64))
@@ -180,11 +183,25 @@ async def winner_lines(session, row):
             if available < 0:
                 break
             lines.append(who)
+            users[entry.user_id] = entry.display_name
             previous = group
         else:
-            return lines
+            complete = True
     finally:
         await winners.close()
+    if complete:
+        if call:
+            # Resolve only names that fit in this message, after closing the DB cursor.
+            # Public username links also survive private previews and forwarded copies.
+            for user_id, name in users.items():
+                member = await call("get_chat_member", chat_id=row.group_id, user_id=user_id)
+                user = member.get("user", {})
+                if user.get("id") != user_id:
+                    raise ValueError("无法核实中奖用户，请重试发送开奖结果")
+                if username := user.get("username"):
+                    old = mention(user_id, name)
+                    lines = [line.replace(old, mention(user_id, name, username)) for line in lines]
+        return lines
     remaining = await remaining_prizes(session, row)
     counts = [prize["quantity"] - left for prize, left in zip(row.config["prizes"], remaining)]
     summary = []

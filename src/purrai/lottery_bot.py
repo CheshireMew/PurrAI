@@ -1,4 +1,6 @@
 """Group buttons and durable announcements; no AI is involved in drawing."""
+from functools import partial
+
 from sqlalchemy import select
 
 from purrai.action_delivery import deliver_once
@@ -190,7 +192,7 @@ async def process_notice(call, session, action, group):
         text, markup = public_rules(row, remaining), keyboard(row)
     elif phase == "result":
         await retire_buttons(session, row)
-        text, markup = await public_result(session, row), keyboard(row)
+        text, markup = await public_result(session, row, call=partial(call, session, action)), keyboard(row)
     else:
         action.state = "cancelled"
         return

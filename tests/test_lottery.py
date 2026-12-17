@@ -501,6 +501,23 @@ async def test_instant_draw_sends_one_result_per_click_to_group(client, env, mon
         await bot.close()
 
 
+async def test_result_links_use_verified_current_usernames_and_id_fallback(client, env):
+    _, db, tg, service = env
+    row = await operate(client, await create(client, prizes=[{"name": "月卡", "quantity": 3}]), "publish")
+    for user in (42, 43):
+        await join(db, row, user=user)
+    tg.members[(-1001, 42)] = {"status": "member", "user": {"id": 42, "username": "current_member"}}
+    await operate(client, row, "draw")
+    await drain(service)
+    result, = [data["text"] for method, data in tg.calls if method == "send_message"]
+    names = [line for line in result.splitlines() if line.startswith("<a ")]
+    assert len(names) == 2 and all(line.count("</a>") == 1 for line in names)
+    assert '<a href="https://t.me/current_member">群友42</a>' in names
+    assert '<a href="tg://user?id=43">群友43</a>' in names
+    queries = [data["user_id"] for method, data in tg.calls if method == "get_chat_member"]
+    assert sorted(queries) == [42, 43]
+
+
 async def test_official_announcement_and_result_are_both_pinned_without_reposting(client, env, monkeypatch):
     from aiogram.exceptions import TelegramBadRequest
     from aiogram.methods import PinChatMessage
