@@ -198,6 +198,8 @@ async def test_target_count_draws_once_and_awards_points_atomically(client, env)
     result, = [data["text"] for method, data in tg.calls if method == "send_message"]
     assert "已开奖" in result and result.count("贡献奖励") == 1 and result.count("tg://user?id=") == 2
     assert "200 积分已入账" in result and "报名成功" not in result
+    names = [line for line in result.splitlines() if line.startswith('<a href="tg://user?id=')]
+    assert len(names) == 2 and all(line.count("</a>") == 1 for line in names)
 
 
 @pytest.mark.parametrize("participants", [0, 1, 2])
@@ -499,6 +501,51 @@ async def test_instant_draw_sends_one_result_per_click_to_group(client, env, mon
         await bot.close()
 
 
+async def test_official_announcement_and_result_are_both_pinned_without_reposting(client, env, monkeypatch):
+    from aiogram.exceptions import TelegramBadRequest
+    from aiogram.methods import PinChatMessage
+    from purrai.models import Action
+
+    _, db, tg, service = env
+    row = await operate(client, await create(client), "publish")
+    original = tg.call
+    reject_pin = True
+
+    async def call(method, **kwargs):
+        if method == "pin_chat_message" and reject_pin:
+            raise TelegramBadRequest(method=PinChatMessage(**kwargs), message="not enough rights to pin a message")
+        return await original(method, **kwargs)
+
+    monkeypatch.setattr(tg, "call", call)
+    await drain(service)
+    async with db.sessions() as session:
+        pin = await session.scalar(select(Action).where(Action.kind == "lottery_notice",
+            Action.payload["phase"].as_string() == "pin"))
+        assert pin.state == "failed" and pin.payload["delivery"]["state"] == "rejected"
+        pin_id = pin.id
+    detail = (await client.get(f"{BASE}/{row['id']}")).json()
+    assert detail["deliveries"][0]["state"] == "succeeded"
+    assert len([data for method, data in tg.calls if method == "send_message"]) == 1
+    reject_pin = False
+    retry = await client.post(f"/api/actions/{pin_id}/retry", headers={"Idempotency-Key": "lottery-pin-retry"})
+    assert retry.status_code == 200, retry.text
+    await drain(service)
+    async with db.transaction() as session:
+        await lottery.notice(session, await session.get(Lottery, row["id"]), "rules", "view")
+    await drain(service)
+    assert len([data for method, data in tg.calls if method == "pin_chat_message"]) == 1
+    await join(db, row)
+    await operate(client, row, "draw")
+    await drain(service)
+    await drain(service)
+    messages = [data for method, data in tg.calls if method == "send_message"]
+    pins = [data for method, data in tg.calls if method == "pin_chat_message"]
+    assert len(messages) == 3 and len(pins) == 2
+    assert [p["message_id"] for p in pins] == [detail["message_id"], tg.message_id]
+    assert all(p["disable_notification"] and p["chat_id"] == -1001 for p in pins)
+    assert not any(method == "unpin_chat_message" for method, _ in tg.calls)
+
+
 async def test_notice_uncertain_delivery_not_repeated_and_result_survives(client, env):
     _, db, tg, service = env
     row = await operate(client, await create(client), "publish")
@@ -508,6 +555,7 @@ async def test_notice_uncertain_delivery_not_repeated_and_result_survives(client
     assert detail["deliveries"][0]["state"] == "failed" and "未确认" in detail["deliveries"][0]["error"]
     await drain(service)
     assert len([call for call in tg.calls if call[0] == "send_message"]) == 1
+    assert not any(method == "pin_chat_message" for method, _ in tg.calls)
     await join(db, row)
     await operate(client, row, "draw")
     await drain(service)

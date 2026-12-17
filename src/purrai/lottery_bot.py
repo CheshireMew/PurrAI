@@ -97,7 +97,7 @@ class LotteryBot:
 async def resume_notices(session, group_id):
     # A removed group may still have unsent results. Never replay an ambiguous send.
     notices = select(Action).where(Action.group_id == group_id, Action.kind == "lottery_notice",
-        Action.state == "cancelled", Action.payload["phase"].as_string().in_(("announcement", "result", "winner", "retire")),
+        Action.state == "cancelled", Action.payload["phase"].as_string().in_(("announcement", "result", "winner", "retire", "pin")),
         Action.error.in_(("", "所有者已撤销此群接入"))).order_by(Action.created_at.desc())
     for action in await session.scalars(notices):
         if action.payload.get("delivery", {}).get("state") not in (None, "rejected"):
@@ -168,6 +168,10 @@ async def process_notice(call, session, action, group):
         await deliver_once(call, session, action, "edit_message_reply_markup", chat_id=group.id,
             message_id=action.payload["message_id"], reply_markup=keyboard(row))
         return
+    if phase == "pin":
+        await deliver_once(call, session, action, "pin_chat_message", chat_id=group.id,
+            message_id=action.payload["message_id"], disable_notification=True)
+        return
     if phase in ("participation", "winner"):
         entry = await session.get(LotteryEntry, action.payload["entry_id"])
         if not entry or entry.lottery_id != row.id or (row.config["mode"] == "raffle" and row.state != "open"):
@@ -196,5 +200,10 @@ async def process_notice(call, session, action, group):
         disable_notification=phase in ("participation", "mine"), **options)
     if phase == "announcement" and response.get("message_id"):
         row.message_id = response["message_id"]
+    if response.get("message_id") and (phase == "announcement" or phase == "result" and row.state in ("drawn", "closed")):
+        # Pin separately so a permission error cannot resend the announcement or result.
+        message_id = response["message_id"]
+        await enqueue(session, "lottery_notice", f"lottery:{row.id}:pin:{message_id}", row.group_id,
+            payload={"phase": "pin", "lottery_id": row.id, "message_id": message_id})
     if phase in ("announcement", "rules") and row.state != "open":
         await retire_buttons(session, row)

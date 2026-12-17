@@ -174,12 +174,12 @@ async def winner_lines(session, row):
                 available -= len(header.encode("utf-16-le")) // 2 + 3
                 if previous is not None:
                     lines.append("")
-                lines.extend((header, ""))
+                lines.append(header)
             who = mention(entry.user_id, entry.display_name)
             available -= len(who.encode("utf-16-le")) // 2 + 1
             if available < 0:
                 break
-            lines[-1] += ("、" if group == previous else "") + who
+            lines.append(who)
             previous = group
         else:
             return lines
