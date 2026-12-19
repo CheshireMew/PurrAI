@@ -34,6 +34,7 @@ class MessageAssessment:
     newcomer_exempt: bool = False
     user_id: int = 0
     sharing_exemptions: tuple[str, ...] = ()
+    activity_command: bool = False
 
     async def current(self, session, group):
         trust = await member_trust(session, group.id, self.user_id)
@@ -77,6 +78,8 @@ def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exemp
 
 
 async def prepare_message(db, message, telegram=None):
+    from purrai.message_activity import activity_command
+
     async with db.sessions() as session:
         group = await session.get(Group, message["chat"]["id"])
         if not group or not group.approved or not group.enabled:
@@ -87,11 +90,14 @@ async def prepare_message(db, message, telegram=None):
         settings = copy.deepcopy(group.settings)
         rules = copy.deepcopy(await effective_rules(session, group.id))
         trust = await member_trust(session, group.id, message_sender(message).get("id", 0))
+        command = await activity_command(session, group, message, rules, getattr(telegram, "username", "") or "")
     from purrai.message_emoji import enabled, resolve
     await attach(db, telegram, message, settings)
     packs = await resolve(db, telegram, message) if enabled(rules) else ()
-    return await asyncio.to_thread(evaluate_message, message, settings, rules, emoji_packs=packs,
-                                   newcomer_exempt=trust.newcomer, sharing_exemptions=trust.sharing_exemptions)
+    result = await asyncio.to_thread(evaluate_message, message, settings, rules, emoji_packs=packs,
+                                     newcomer_exempt=trust.newcomer, sharing_exemptions=trust.sharing_exemptions)
+    result.activity_command = command
+    return result
 
 
 async def rule_penalty_applies(session, action, group):

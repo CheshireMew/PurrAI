@@ -6,7 +6,7 @@ from aiogram.types import Message
 from sqlalchemy import func, select
 
 from conftest import drain, message
-from purrai.models import Action, Member, PointsAccount, PointsClaim, PointsEntry, PointsPacket, now
+from purrai.models import Action, Fingerprint, Member, PointsAccount, PointsClaim, PointsEntry, PointsPacket, now
 from purrai.points_bot import PointsBot
 from purrai.points_rewards import refund_expired
 from purrai.runtime import Runtime
@@ -103,12 +103,12 @@ async def test_real_events_signin_alias_query_rank_and_replay(client, env):
     _, db, tg, service = env
     await configure(client)
     runtime = Runtime(db, tg, service)
-    # Keep the replay timestamp identical and the four distinct commands outside one burst.
-    first = int(now()) - 15
+    # All commands arrive in one burst. Routing still works without creating spam evidence.
     for identifier, text in [(1, "签到"), (1, "签到"), (2, "签到加积分"), (3, "积分"), (4, "积分排行")]:
-        incoming = user_message(identifier, text, date=first + (identifier - 1) * 5)
-        await runtime.events.message(Message.model_validate(incoming))
+        await runtime.events.message(Message.model_validate(user_message(identifier, text)))
         await drain(service)
+    async with db.sessions() as session:
+        assert await session.scalar(select(Fingerprint)) is None
     assert await balance(db) == 10
     replies = [args["text"] for method, args in tg.calls if method == "send_message"]
     assert sum("签到成功" in text for text in replies) == 1

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from conftest import drain, message
 from purrai.group_menu import keyboard, matched_action
-from purrai.models import Action, GroupMenu, PointsAccount, PointsEntry, Session
+from purrai.models import Action, Fingerprint, GroupMenu, PointsAccount, PointsEntry, Session
 from purrai.runtime import Runtime
 from purrai.telegram import telegram_data
 
@@ -100,6 +100,7 @@ async def test_custom_labels_use_existing_points_and_lottery_without_changing_me
         async with db.sessions() as session:
             assert await session.scalar(select(PointsAccount.balance)) == 10
             assert await session.scalar(select(func.count()).select_from(PointsEntry)) == 1
+            assert await session.scalar(select(Fingerprint)) is None
             point = await session.scalar(select(Action).where(Action.dedupe_key == "points:-1001:300"))
             assert point.payload["message"]["text"] == "每日报到甲"
         replies = [args["text"] for method, args in tg.calls if method == "send_message"]

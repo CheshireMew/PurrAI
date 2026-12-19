@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import select
 
 from conftest import drain, message
-from purrai.models import Action, Group, Member, Violation, Whitelist, now
+from purrai.models import Action, Fingerprint, Group, Member, Rule, Violation, Whitelist, now
 from purrai.public_policy import published
 from purrai.schemas import GroupSettings
 
@@ -18,6 +18,58 @@ def test_spam_defaults_match_public_install():
     for key, value in cfg.model_dump().items():
         if key.startswith(("repeat_", "slow_repeat_", "similar_", "burst_")):
             assert public[key] == value
+
+
+async def test_commands_never_add_spam_evidence_or_dilute_slow_repeat_count(env):
+    _, db, tg, service = env
+    sent = int(now())
+    await service.message(message(1, "青铜铃", date=sent - 1100))
+    await service.message(message(2, "青铜铃", date=sent - 550))
+    for identifier, text in enumerate(("/help", "/help", "/help", "/lottery", "签到", "積分", "积分排行",
+                                       "积分红包 10 2", "@other_bot balance", "/lookup@other_bot"), 3):
+        fields = {"entities": [{"offset": 0, "length": len(text), "type": "bot_command"}]} if identifier == 12 else {}
+        await service.message(message(identifier, text, date=sent - 2, **fields))
+    async with db.sessions() as session:
+        assert sorted(await session.scalars(select(Fingerprint.message_id))) == [1, 2]
+        assert await session.scalar(select(Violation)) is None
+    await service.message(message(13, "青铜铃", date=sent))
+    await drain(service)
+    assert sorted(kw["message_id"] for op, kw in tg.calls if op == "delete_message") == [1, 2, 13]
+    assert sum(op == "restrict_chat_member" for op, _ in tg.calls) == 1
+
+
+async def test_custom_points_command_changes_are_used_without_reseeding(env, client):
+    from test_points_bot import configure
+
+    _, db, _, service = env
+    doc = await configure(client)
+    aliases = doc["config"]["commands"]
+    for number, active in enumerate((["查询风筝甲"], ["查询风筝乙"], []), 1):
+        aliases["balance"] = active
+        await configure(client, commands=aliases)
+        for idx, text in enumerate(("查询风筝甲", "查询风筝乙")):
+            mid = number * 10 + idx
+            await service.message(message(mid, text, user_id=50 + number))
+            async with db.sessions() as session:
+                fp = await session.get(Fingerprint, (-1001, 50 + number, mid))
+                assert (fp is None) == (text in active)
+
+
+async def test_command_exclusion_keeps_content_rules_and_ordinary_message_checks(env):
+    _, db, tg, service = env
+    async with db.transaction() as session:
+        session.add(Rule(group_id=-1001, kind="keyword", value="签到"))
+    await service.message(message(1, "签到"))
+    await drain(service)
+    assert [kw["message_id"] for op, kw in tg.calls if op == "delete_message"] == [1]
+    for identifier, text in enumerate(("/普通的句子", "积分是什么？", "在群里讨论_余额"), 2):
+        await service.message(message(identifier, text))
+    await service.message(message(5, "积分", user_id=43, entities=[
+        {"type": "text_link", "offset": 0, "length": 2, "url": "https://example.com"}]))
+    await service.message(message(6, "积分", user_id=44, forward_origin={"type": "hidden_user"}))
+    async with db.sessions() as session:
+        assert sorted(await session.scalars(select(Fingerprint.message_id))) == [2, 3, 4, 5, 6]
+        assert await session.scalar(select(Action).where(Action.kind == "spam_mute")) is None
 
 
 @pytest.mark.parametrize("text", ["15.", "雾蓝的风筝"])
@@ -64,7 +116,7 @@ async def test_slow_repeat_false_positives(env, client, case):
         assert await session.scalar(select(Violation)) is None
 
 
-@pytest.mark.parametrize("change", ["earlier_edit", "settings", "none"])
+@pytest.mark.parametrize("change", ["earlier_edit", "command_edit", "settings", "none"])
 async def test_slow_repeat_uses_saved_ratio_and_rechecks_all_evidence(env, client, change):
     _, db, tg, service = env
     response = await client.patch("/api/groups/-1001/settings", json={"settings": {
@@ -77,6 +129,10 @@ async def test_slow_repeat_uses_saved_ratio_and_rechecks_all_evidence(env, clien
         assert await session.scalar(select(Action).where(Action.kind == "spam_mute")) is not None
     if change == "earlier_edit":
         await service.message(message(1, "纠正后的内容", date=instant - 1200, edit_date=instant), edited=True)
+    elif change == "command_edit":
+        await service.message(message(1, "签到", date=instant - 1200, edit_date=instant), edited=True)
+        async with db.sessions() as session:
+            assert await session.get(Fingerprint, (-1001, 42, 1)) is None
     elif change == "settings":
         response = await client.patch("/api/groups/-1001/settings", json={"settings": {"slow_repeat_min_percent": 80}})
         assert response.status_code == 200

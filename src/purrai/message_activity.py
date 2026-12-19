@@ -8,7 +8,7 @@ from purrai.models import (
     Fingerprint,
     now,
 )
-from purrai.rules import content_digest, is_similar, normalize, similarity_signature
+from purrai.rules import content_digest, is_similar, message_content, normalize, similarity_signature
 from purrai.schemas import GroupSettings
 from purrai.message_identity import message_sender
 from purrai.state_retention import FINGERPRINT_LIMIT, trim_member_fingerprints
@@ -21,6 +21,50 @@ class MessageActivity:
     similar: int
     burst: int
     slow_repeat_ids: tuple[int, ...] = ()
+
+
+async def activity_command(session, group, message, rules, bot_username):
+    """Recognize routed commands without executing them or bypassing moderation."""
+    from purrai import chat_commands
+    from purrai.bot_commands import group_command
+    from purrai.chat_state import ignored_text
+    from purrai.command_text import addressed_command
+    from purrai.group_menu import matched_action
+    from purrai.lottery_bot import lottery_command
+    from purrai.message_buttons import has_inline_buttons
+    from purrai.points_bot import command
+    from purrai.points_policy import get_policy
+    from purrai.policy_work import policy_work
+
+    text = message.get("text") or ""
+    if (not text.strip() or message.get("sender_chat") or message.get("via_bot")
+            or (message.get("from") or {}).get("is_bot") or has_inline_buttons(message)
+            or any(message.get(k) for k in ("forward_origin", "forward_date", "forward_from",
+                                             "forward_from_chat", "forward_sender_name"))):
+        return False
+    if message_content(message) != (text, []):
+        return False
+    token = text.split(maxsplit=1)[0]
+    if group_command(addressed_command(token, bot_username)):
+        return True
+    if any(e.get("type") == "bot_command" and e.get("offset") == 0 and e.get("length") == len(token)
+           for e in message.get("entities") or []):
+        return True
+    if lottery_command(text, bot_username) or await matched_action(session, group.id, text):
+        return True
+    points = await get_policy(session, group.id)
+    if points.enabled and command(text, points)[0]:
+        return True
+    cfg = GroupSettings.model_validate(group.settings)
+    if await policy_work(session, ignored_text, text, cfg.chat_ignored_texts, bot_username, rules=rules):
+        return True
+    if not cfg.chat_command_learning:
+        return False
+    phrase = await policy_work(session, chat_commands.candidate, text, rules)
+    if not phrase:
+        return False
+    _, commands = await chat_commands.load(session, group.id)
+    return phrase in await policy_work(session, chat_commands.learned, commands, cfg, rules)
 
 
 def slow_repeat_ids(recent, current, cfg):
@@ -60,10 +104,18 @@ async def slow_repeat_unchanged(session, action, member):
 
 
 async def observe_activity(session, group, member, message, text, edited, assessment=None):
+    from purrai.newcomer_policy import under_observation
+
     group_id = group.id
     user_id = message_sender(message)["id"]
     generation = member.generation if member else ""
     existing = await session.get(Fingerprint, (group_id, user_id, message["message_id"]))
+    if assessment and assessment.activity_command:
+        # Editing a previously counted post into a command withdraws the old evidence.
+        if existing:
+            await session.delete(existing)
+            await session.flush()
+        return MessageActivity(await under_observation(session, group, member, message), 0, 0, 0)
     batch_key = (
         "album:" + str(message["media_group_id"])
         if message.get("media_group_id")
@@ -137,7 +189,6 @@ async def observe_activity(session, group, member, message, text, edited, assess
     burst = len(
         {row.batch_key for row in recent if row.created_at >= timestamp - cfg.burst_window}
     )
-    from purrai.newcomer_policy import under_observation
     newcomer = await under_observation(session, group, member, message)
     ids = slow_repeat_ids(recent, existing, cfg) if slow and not (cfg.repeat_enabled and repeats >= cfg.repeat_count) else ()
     return MessageActivity(newcomer, repeats, similar, burst, ids)

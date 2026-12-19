@@ -4,8 +4,16 @@ from pydantic import ValidationError
 
 from purrai.admin_labels import STATE
 from purrai.bot_common import duration_reason, explain
+from purrai.command_text import addressed_command
 from purrai.errors import ManagementError
 from purrai.models import now
+
+
+def group_command(command):
+    return command in {
+        "/start", "/id", "/help", "/admin", "/groups", "/status", "/cancel",
+        "/mute", "/ban", "/unmute", "/unban", "/release", "/reissue",
+    }
 
 
 class BotCommands:
@@ -21,31 +29,10 @@ class BotCommands:
         if not actor:
             return False
         private = message["chat"]["type"] == "private"
-        command = text.split(maxsplit=1)[0].split("@")[0].lower() if text.startswith("/") else ""
         parts = text.split(maxsplit=1)
+        command = addressed_command(parts[0] if parts else "", getattr(self.tg, "username", ""))
         tail = parts[1] if len(parts) > 1 else ""
-        commands = {
-            "/start",
-            "/id",
-            "/help",
-            "/admin",
-            "/groups",
-            "/status",
-            "/cancel",
-            "/mute",
-            "/ban",
-            "/unmute",
-            "/unban",
-            "/release",
-            "/reissue",
-        }
-        if not private and command not in commands:
-            return False
-        addressed = text.split(maxsplit=1)[0] if text else ""
-        if (
-            command and "@" in addressed
-            and addressed.split("@", 1)[1].lower() != getattr(self.tg, "username", "").lower()
-        ):
+        if command is None or (not private and not group_command(command)):
             return False
         if not private and command == "/start":
             await self.cleanup_command(message)

@@ -5,12 +5,18 @@ from sqlalchemy import select
 
 from purrai.action_delivery import deliver_once
 from purrai.action_queue import enqueue
+from purrai.command_text import addressed_command
 from purrai.errors import ManagementError
 from purrai.group_menu import matched_action
 from purrai.lottery import deadline_reached, due, participate, remaining_prizes, require_row, sold_out
 from purrai.lottery_messages import keyboard, participation_message, personal_history, public_result, public_rules
 from purrai.models import Action, Group, Lottery, LotteryEntry, now
 from purrai.sender_identity import sender_name
+
+
+def lottery_command(text, username):
+    words = text.strip().split()
+    return len(words) == 1 and addressed_command(words[0], username) == "/lottery"
 
 
 class LotteryBot:
@@ -20,7 +26,6 @@ class LotteryBot:
         self.answers = answers or CallbackAnswers(tg, getattr(db, "settings", None))
 
     async def observe(self, message):
-        words = message.get("text", "").strip().split()
         chat, user = message.get("chat", {}), message.get("from", {})
         if (chat.get("type") not in ("group", "supergroup") or not user.get("id") or user.get("is_bot")
                 or message.get("sender_chat") or now() - message.get("date", 0) > 120):
@@ -31,9 +36,7 @@ class LotteryBot:
                 return False
             menu_operation = await matched_action(session, group.id, message.get("text", ""))
             if menu_operation != "lottery":
-                if menu_operation or len(words) != 1 or words[0].split("@", 1)[0].lower() != "/lottery":
-                    return False
-                if "@" in words[0] and words[0].split("@", 1)[1].casefold() != getattr(self.tg, "username", "").casefold():
+                if menu_operation or not lottery_command(message.get("text", ""), getattr(self.tg, "username", "")):
                     return False
             elif message.get("via_bot") or message.get("forward_origin"):
                 return False
