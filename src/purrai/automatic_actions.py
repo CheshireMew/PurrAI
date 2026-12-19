@@ -10,6 +10,7 @@ from purrai.verification_state import matches_action
 from purrai.ai_advertising import cumulative_penalty_applies, keyword_penalty_applies
 from purrai.schemas import GroupSettings
 from purrai.message_buttons import has_inline_buttons
+from purrai.message_parts import message_text
 from purrai.advertising_constants import BUTTON_REASON
 
 
@@ -76,7 +77,8 @@ class AutomaticActions:
                                 settings=active_settings)
         if active_settings.get("external_group_ban", True):
             reasons += external_channel_reasons(channel_sources(message), group.id, active_settings, rules,
-                                                linked_channel_id=await own_channel_id(session, group.id))
+                                                linked_channel_id=await own_channel_id(session, group.id),
+                                                text=message_text(message))
         if not any(is_ban_reason(reason, rules) for reason in reasons):
             action.state, action.error = "cancelled", "广告或链接策略已变化，未执行永久封禁"
             return

@@ -183,7 +183,7 @@ class Moderation:
             if active_settings.get("external_group_ban", True):
                 channel_reasons = external_channel_reasons(
                     channel_sources(message), group_id, active_settings, rules,
-                    linked_channel_id=await own_channel_id(session, group_id),
+                    linked_channel_id=await own_channel_id(session, group_id), text=text,
                 )
                 profile["reasons"] += channel_reasons
                 profile["mute_reasons"] += [item for item in channel_reasons if item.action == "mute"]
@@ -243,7 +243,7 @@ class Moderation:
             targets = blacklist_reasons(message, rules, settings=group.settings)
             if active_settings.get("external_group_ban", True):
                 sources = external_channel_reasons(channel_sources(message), group_id, active_settings, rules,
-                                                  linked_channel_id=await own_channel_id(session, group_id))
+                                                  linked_channel_id=await own_channel_id(session, group_id), text=text)
                 result["reasons"] += sources
                 result["mute_reasons"] += [item for item in sources if item.action == "mute"]
                 result["ban_reasons"] += [item for item in sources if item.action == "ban"]
@@ -260,7 +260,7 @@ class Moderation:
         reasons = list(dict.fromkeys(result["reasons"] + result["name_reasons"]))
         if not sender_chat and active_settings.get("external_group_ban", True):
             sources = external_channel_reasons(channel_sources(message), group.id, active_settings, rules,
-                                               linked_channel_id=await own_channel_id(session, group.id))
+                                               linked_channel_id=await own_channel_id(session, group.id), text=text)
             result["reasons"] += sources
             reasons = list(dict.fromkeys(reasons + sources))
         if sender_chat and result["name_reasons"]:

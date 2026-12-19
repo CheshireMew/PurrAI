@@ -12,6 +12,7 @@ from purrai.runtime import Runtime
 from test_advertisement_review import records, reviewer
 from test_bio_advertising import profiles
 from test_chat import FakeModel
+from test_external_channel_ads import group_quote
 from test_points_bot import configure, flush, user_message
 from test_points_trust import contribution
 
@@ -25,6 +26,71 @@ async def combined(env, *, chat=True):
     model = FakeModel()
     runtime.chat.model = model
     return runtime, worker, model, audit
+
+
+async def test_unapproved_external_group_quote_stops_before_chat_or_model_review(env):
+    runtime, worker, model, audit = await combined(env)
+    async with env[1].transaction() as session:
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "chat_proactive": True, "external_channel_penalty": "permanent_mute"}
+    try:
+        incoming = user_message(120, "这家算便宜还是贵？", **group_quote())
+        await runtime.events.message(Message.model_validate(incoming))
+        assert not await runtime.chat.run_one()
+        assert not await worker.run_one()
+        assert not model.calls and not audit.calls
+        review, = await records(env[1], AdvertisementReview)
+        assert review.state == "handled"
+        await drain(env[3])
+        assert [k["message_id"] for m, k in env[2].calls if m == "delete_message"] == [120]
+        assert [k["user_id"] for m, k in env[2].calls if m == "restrict_chat_member"] == [42]
+        assert not any(m in ("ban_chat_member", "send_message") for m, _ in env[2].calls)
+    finally:
+        await runtime.stop()
+
+
+@pytest.mark.parametrize("chat", [False, True])
+@pytest.mark.parametrize("source", ["allowed", "unknown"])
+async def test_review_target_keeps_quote_source_and_author_bio_separate_from_body(env, chat, source):
+    runtime, worker, model, audit = await combined(env, chat=chat)
+    fields = group_quote()
+    if source == "allowed":
+        async with env[1].transaction() as session:
+            group = await session.get(Group, -1001)
+            group.settings = {**group.settings, "telegram_allowed_links": ["https://t.me/qinglan_test/214"]}
+    else:
+        fields["external_reply"] = {"origin": {"type": "hidden_user", "date": 1793023177,
+                                               "sender_user_name": "匿名原作者"}}
+    profiles(env[2], {42: "星河交流 https://example.test"})
+    text = "柴郡喵 这家价格合适吗"
+    try:
+        await runtime.events.message(Message.model_validate(user_message(121, text, **fields)))
+        if chat:
+            assert await runtime.chat.run_one()
+            assert len(model.calls) == 1 and not audit.calls
+            target = model.calls[0][1]["messages"][-1]
+        else:
+            assert await worker.run_one()
+            assert len(audit.calls) == 1 and not model.calls
+            target = audit.calls[0][0]
+        assert target["text"] == text and target["links"] == []
+        assert "星河交流" in target["bio"]
+        assert target["quote"] == fields["quote"]
+        assert target["external_reply"] == fields["external_reply"]
+        assert not await records(env[1], Violation)
+    finally:
+        await runtime.stop()
+
+
+async def test_quote_accompanying_media_without_caption_still_enters_independent_review(env):
+    worker, audit = await reviewer(env, lambda _: False)
+    incoming = user_message(122, "", quote=group_quote()["quote"], photo=[{"file_id": "photo"}],
+                            external_reply={"origin": group_quote()["external_reply"]["origin"]})
+    await env[3].message(incoming)
+    assert await worker.run_one()
+    target = audit.calls[0][0]
+    assert target["text"] == "" and target["quote"] == incoming["quote"]
+    assert "file_id" not in json.dumps(target)
 
 
 async def test_whitelisted_member_can_chat_without_advertising_review(env):

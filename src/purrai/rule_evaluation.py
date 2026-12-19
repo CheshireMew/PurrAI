@@ -17,7 +17,8 @@ from purrai.message_identity import message_sender
 from purrai.solicitation_rules import contact_should_block
 from purrai.sender_profile import attach, personal_channel, profile_text
 from purrai.points_trust import member_trust, sharing_rules, sharing_settings
-from purrai.message_parts import has_document, message_entities
+from purrai.message_parts import has_document, message_entities, message_text
+from purrai.telegram_sources import channel_sources, external_channel_reasons
 
 
 @dataclass
@@ -46,9 +47,17 @@ def evaluate_message(message, settings, rules, *, emoji_packs=(), newcomer_exemp
     text, urls = message_content(message)
     sender = message_sender(message)
     message_metrics = {**metrics(message), "has_document": has_document(message)}
+    titles = source_titles(message)
+    # An individual (including a bot) can author a post in another group.
+    # The containing group's title is then outside the origin object.
+    host = (message.get("external_reply") or {}).get("chat") or {}
+    if host.get("title") and host["title"] not in titles and any(
+        source["kind"] == "reference" and source["id"] == host.get("id") for source in channel_sources(message)
+    ):
+        titles.append(host["title"])
     args = dict(sender_name=sender_name(sender, include_username=True),
                 sender_bio=profile_text(message), sender_personal_chat=personal_channel(message),
-                contact=contact_should_block(message, settings, rules), source_titles=source_titles(message),
+                contact=contact_should_block(message, settings, rules), source_titles=titles,
                 inline_buttons=has_inline_buttons(message), message_emoji_packs=emoji_packs, message_metrics=message_metrics)
     active_settings = sharing_settings(settings, sharing_exemptions)
     active_rules = sharing_rules(rules, sharing_exemptions)
@@ -169,10 +178,10 @@ async def message_penalty_applies(session, action, group):
         ordinary = result.newcomer if newcomer and not trust.newcomer else result.ordinary
         target_reasons = blacklist_reasons(message, independent, settings=settings)
         from purrai.group_link_identity import own_channel_id
-        from purrai.telegram_sources import channel_sources, external_channel_reasons
         if active_settings.get("external_group_ban", True):
             target_reasons += external_channel_reasons(channel_sources(message), group.id, active_settings, independent,
-                                                      linked_channel_id=await own_channel_id(session, group.id))
+                                                      linked_channel_id=await own_channel_id(session, group.id),
+                                                      text=message_text(message))
         if action.user_id and (action.user_id < 0 or action.payload["message_evidence"].get("links")):
             from purrai.advertising_guard import link_reasons
             from purrai.group_link_identity import own_link_keys

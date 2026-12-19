@@ -1,4 +1,4 @@
-"""External channel origins are deterministic ad evidence, before any AI call."""
+"""External group and channel sources, including Telegram's nested reply shapes."""
 
 import asyncio
 import json
@@ -16,6 +16,113 @@ from test_chat import age_reply, configured, due
 from test_chat_explicit_media import channel_post
 
 CHANNEL = {"id": -1001942022995, "type": "channel", "title": "频道", "username": "Bitget_crypto1"}
+EXTERNAL_GROUP = {"id": -1007030303, "type": "supergroup", "title": "青岚交流组", "username": "qinglan_test"}
+
+
+def group_quote():
+    return {
+        "external_reply": {
+            "chat": EXTERNAL_GROUP, "message_id": 214,
+            "origin": {"type": "user", "date": 1793023177,
+                       "sender_user": {"id": 509, "first_name": "代发助手", "is_bot": True}},
+        },
+        "quote": {"text": "星河套装 180 元，包换一个月", "position": 12, "is_manual": True},
+    }
+
+
+@pytest.mark.parametrize("chat_type", ["group", "supergroup"])
+@pytest.mark.parametrize("kind", ["reference", "forward", "legacy"])
+def test_explicit_group_sources_use_the_same_configured_disposition(chat_type, kind):
+    chat = {**EXTERNAL_GROUP, "type": chat_type}
+    fields = {
+        "reference": {"external_reply": {**group_quote()["external_reply"], "chat": chat}},
+        "forward": {"forward_origin": {"type": "chat", "sender_chat": chat}},
+        "legacy": {"forward_from_chat": chat, "forward_from_message_id": 214},
+    }[kind]
+    sources = channel_sources(message(10, "请问这个怎么样", **fields))
+    assert len(sources) == 1 and sources[0]["id"] == chat["id"] and sources[0]["type"] == chat_type
+    for penalty, action in (("delete", "delete"), ("permanent_mute", "mute"), ("ban", "ban")):
+        reason, = external_channel_reasons(sources, -1001, {"external_channel_penalty": penalty})
+        assert reason.action == action and "外群" in reason
+    assert not external_channel_reasons(sources, -1001, {"telegram_allowed_links": ["https://t.me/qinglan_test"]})
+    if kind == "reference":
+        assert not external_channel_reasons(sources, -1001, {"telegram_allowed_links": ["https://t.me/c/7030303/214"]})
+        assert external_channel_reasons(sources, -1001, {"telegram_allowed_links": ["https://t.me/c/7030303/215"]})
+
+
+def test_topic_replies_hidden_authors_and_regular_replies_are_not_external_groups():
+    incoming = message(10, "普通询问", **group_quote())
+    same = {**incoming["external_reply"], "chat": incoming["chat"],
+            "origin": {"type": "chat", "sender_chat": CHANNEL}}
+    for extra in (
+        {"external_reply": same, "message_thread_id": 6, "is_topic_message": True},
+        {"reply_to_message": incoming}, {"quote": incoming["quote"]},
+        {"external_reply": {"origin": incoming["external_reply"]["origin"]}},
+        {"external_reply": {"origin": {"type": "hidden_user", "sender_user_name": "某个群"}}},
+        {"forward_origin": {"type": "user", "sender_user": {"id": 200}}},
+        {"forward_from_chat": incoming["chat"]},
+        {"forward_origin": {"type": "chat", "sender_chat": EXTERNAL_GROUP}, "is_automatic_forward": True},
+        {"external_reply": {"chat": {"type": "private", "id": 42}}},
+    ):
+        assert not channel_sources(message(11, "怎么举报？", **extra))
+    # Old stored channel snapshots predate the type field.
+    old = [{"id": CHANNEL["id"], "kind": "reference", "username": CHANNEL["username"]}]
+    assert "引用频道" in external_channel_reasons(old, -1001, {})[0]
+
+
+async def test_external_host_title_is_available_to_editable_source_rules_only(env, client):
+    from purrai.rule_evaluation import evaluate_message
+    from purrai.shared_policy import effective_rules
+    from test_business_rules import arbitrary_rule
+    from test_recognition_policy import save
+
+    document = (await client.get("/api/settings/business-policy")).json()["document"]
+    rule = arbitrary_rule("advertising")
+    match = {"op": "match", "input": "$item", "pattern": "青岚", "mode": "search"}
+    rule["condition"] = {"op": "each", "input": "source_titles", "condition": match}
+    next(stage for stage in document["stages"] if stage["id"] == "advertising")["rules"].insert(0, rule)
+    incoming = message(123, "请问这个怎么样", **group_quote())
+    for word, enabled, expected in [("青岚", True, True), ("银杏", True, False), ("青岚", False, False)]:
+        match["pattern"], rule["enabled"] = word, enabled
+        await save(client, document)
+        async with env[1].sessions() as session:
+            rules = await effective_rules(session, -1001)
+        result = evaluate_message(incoming, {"external_group_ban": False}, rules)
+        assert (rule["id"] in result.ordinary["rule_ids"]) == expected
+        local = {**incoming, "chat": EXTERNAL_GROUP}
+        assert rule["id"] not in evaluate_message(local, {}, rules).ordinary["rule_ids"]
+
+
+@pytest.mark.parametrize("change", ["none", "report", "edit", "allow", "off"])
+async def test_external_group_rechecks_the_message_and_settings_before_muting(env, change):
+    from purrai.archive_preview import evaluate_saved
+    from purrai.management import Management
+    from purrai.schemas import SettingsPatch
+    from purrai.shared_policy import effective_rules
+
+    cfg, db, tg, service = env
+    admin = Management(db, tg, service, cfg)
+    await admin.settings_patch(1, -1001, SettingsPatch(settings={"external_channel_penalty": "permanent_mute"}))
+    text = "举报：请管理员处理这条广告" if change == "report" else "这家的价格算贵吗？"
+    incoming = message(10, text, **group_quote())
+    async with db.sessions() as session:
+        group = await session.get(Group, -1001)
+        preview = evaluate_saved(incoming, group.settings, await effective_rules(session, -1001), False, [], 0, [])
+        assert preview["delete_message"] and not preview["ban_member"]
+        assert preview["mute_member"] == (change != "report")
+    await service.message(incoming, update_id=1)
+    if change == "edit":
+        await service.message(message(10, text, edit_date=incoming["date"] + 1), edited=True, update_id=2)
+    elif change in ("off", "allow"):
+        patch = {"external_group_ban": False} if change == "off" else {
+            "telegram_allowed_links": ["https://t.me/qinglan_test/214"]}
+        await admin.settings_patch(1, -1001, SettingsPatch(settings=patch))
+    await drain(service)
+    assert [k["message_id"] for method, k in tg.calls if method == "delete_message"] == (
+        [10] if change in ("none", "report") else [])
+    assert [k["user_id"] for method, k in tg.calls if method == "restrict_chat_member"] == (
+        [42] if change == "none" else [])
+    assert not any(method == "ban_chat_member" for method, _ in tg.calls)
 
 
 def origin(kind="reference"):

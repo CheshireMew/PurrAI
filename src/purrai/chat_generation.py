@@ -10,6 +10,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from time import perf_counter
 
+from purrai.advertisement_content import include_number_readings, reference_fields, reference_protocol
 from purrai.chat_expression import separate_emoji
 from purrai.chat_model import ChatReply
 from purrai.models import now
@@ -46,7 +47,7 @@ class ChatGeneration:
         from purrai.business_rules import document_for
         name = bot_display_name(self.tg, cfg.chat_name)
         return (
-            (document_for(rules).get("ai_review_instructions", "") + "\n"
+            (document_for(rules).get("ai_review_instructions", "") + "\n" + reference_protocol() +
             "广告判断与是否接话独立；没有自然接话位置、未被提问或@，不能作为非广告的理由。"
             "先完成广告判断：广告时 is_advertisement=true、should_reply=false；否则 is_advertisement=false，再判断是否回复。\n\n"
             if not reviewed else "目标已放行。本次只判断是否接话并生成回复，is_advertisement=false。\n\n") +
@@ -114,7 +115,7 @@ class ChatGeneration:
                                   bio=biography(saved.message), bio_status=(saved.message.get("_sender_profile") or {}).get("status", "unavailable"),
                                   personal_chat=personal_channel(saved.message),
                                   links=message_content(saved.message)[1], buttons=inline_buttons(saved.message))
-                    from purrai.advertisement_content import include_number_readings
+                    target.update(reference_fields(saved.message, combined=True))
                     include_number_readings(target)
                 from purrai.models import Whitelist
                 white = await session.get(Whitelist, (turn.group_id, sender_id))

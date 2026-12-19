@@ -224,7 +224,7 @@ async function save() {
 </el-form-item></div>
 <el-form-item label="AI广告累计处理"><el-select v-model="form.ai_ad_penalty" aria-label="AI广告累计处理"><el-option v-for="(label, value) in settingOptions.ai_ad_penalty" :key="value" :value="value" :label="label"/></el-select></el-form-item>
 <el-form-item label="频道身份广告处理"><el-select v-model="form.channel_ad_penalty" aria-label="频道身份广告处理"><el-option v-for="(label, value) in settingOptions.channel_ad_penalty" :key="value" :value="value" :label="label"/></el-select></el-form-item>
-<el-form-item label="转发或引用外部频道的处理"><el-select v-model="form.external_channel_penalty" aria-label="转发或引用外部频道的处理"><el-option v-for="(label, value) in settingOptions.external_channel_penalty" :key="value" :value="value" :label="label"/></el-select></el-form-item>
+<el-form-item label="引用或转发外群、频道消息的处理"><el-select v-model="form.external_channel_penalty" aria-label="引用或转发外群、频道消息的处理"><el-option v-for="(label, value) in settingOptions.external_channel_penalty" :key="value" :value="value" :label="label"/></el-select></el-form-item>
 <el-form-item label="新学习推广目标的处理"><el-select v-model="form.learned_target_penalty" aria-label="新学习推广目标的处理"><el-option v-for="(label, value) in settingOptions.learned_target_penalty" :key="value" :value="value" :label="label"/></el-select></el-form-item>
 <el-form-item label="忽略纯数字独立开场"><el-switch v-model="form.chat_ignore_numeric_openings" aria-label="忽略纯数字独立开场"/></el-form-item>
 <p class="muted">系统提醒包括处罚通知和发到群里的操作结果。账号冷却和重复聊天时长设为 0 可关闭对应限制；历史已过期的记录不会恢复。</p>

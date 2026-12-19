@@ -1047,8 +1047,8 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "4b5fa610b70adaccf05edf3e9f5d042b57b629a2ba05ec82eba27e4e7009e3c3",
-      "line": 114,
+      "digest": "2ee6a42e8f117b9e346f3271b7c04585e447353cfe95bbb4f9b700a4324fff61",
+      "line": 115,
       "examples": [
         "入群验证",
         "全员拦截钱包及代币合约地址",
@@ -1056,7 +1056,7 @@
         "只拦截广告联系人名片",
         "在群内显示管理操作提交提示"
       ],
-      "review": "2026-11-23: User requested optional submission receipts with automatic cleanup. BOOLEANS contains only administrator setting names and display labels, never advertising match data. 2026-11-26: Added the user-requested linked_channel_auto_unpin setting label only."
+      "review": "2026-11-23: User requested optional submission receipts with automatic cleanup. BOOLEANS contains only administrator setting names and display labels, never advertising match data. 2026-11-26: Added the user-requested linked_channel_auto_unpin setting label only. 2026-12-19: Only external_group_ban's display label changed to include cross-group references and forwards. This dictionary supplies administration UI text and does not inspect messages."
     },
     {
       "path": "src/purrai/chat_input.py",

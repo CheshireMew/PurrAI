@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from purrai.advertisement_content import context_sensitive, include_number_readings
+from purrai.advertisement_content import context_sensitive, include_number_readings, reference_fields
 from purrai.advertisement_store import policy
 from purrai.message_buttons import inline_buttons
 from purrai.message_identity import profile_name, message_sender, sender_chat
@@ -91,8 +91,7 @@ def review_message(row, message, body, name, context, hints):
                 "name": profile_name(message_sender(reference)),
                 "text": message_text(reference)[:800],
             },
-            "quote": message.get("quote"),
-            "external_reply": message.get("external_reply"),
+            **reference_fields(message),
             "quoted": context_sensitive(message),
             "image_unavailable": bool(
                 message.get("photo") or message.get("video") or message.get("document")

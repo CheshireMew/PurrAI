@@ -206,7 +206,7 @@
           "permanent_mute",
           "ban"
         ],
-        "title": "转发或引用外部频道的处理",
+        "title": "引用或转发外群、频道消息的处理",
         "type": "string"
       },
       "spam_mute_seconds": {
@@ -809,7 +809,7 @@
       "advertising_ban": "明确广告招揽永久封禁",
       "inline_buttons_ban": "带按钮消息删除并永久封禁",
       "contact_ads_only": "只拦截广告联系人名片",
-      "external_group_ban": "外群链接、外部频道引用及转发永久封禁",
+      "external_group_ban": "拦截外群链接及来自外群、频道的引用和转发",
       "external_invite_ban": "外部私密邀请统一封禁"
     },
     "labels": {
@@ -823,7 +823,7 @@
       "ai_ad_limit": "AI广告累计次数",
       "ai_ad_penalty": "AI广告累计处理",
       "channel_ad_penalty": "频道身份广告处理",
-      "external_channel_penalty": "转发或引用外部频道的处理",
+      "external_channel_penalty": "引用或转发外群、频道消息的处理",
       "spam_mute_seconds": "刷屏禁言秒数",
       "media_newcomer_days": "发图门槛适用天数",
       "learned_target_penalty": "新学习推广目标的处理",
@@ -906,7 +906,7 @@
       "advertising_ban": "明确广告招揽永久封禁",
       "inline_buttons_ban": "带按钮消息删除并永久封禁",
       "contact_ads_only": "只拦截广告联系人名片",
-      "external_group_ban": "外群链接、外部频道引用及转发永久封禁",
+      "external_group_ban": "拦截外群链接及来自外群、频道的引用和转发",
       "external_invite_ban": "外部私密邀请统一封禁",
       "telegram_allowed_links": "允许的 Telegram 链接"
     }

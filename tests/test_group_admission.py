@@ -38,6 +38,17 @@ async def test_owner_can_admit_undiscovered_group_through_api(env, client, monke
         assert (await session.get(Group, TARGET)).type == "supergroup"
 
 
+async def test_basic_group_can_be_admitted_but_needs_upgrade_for_protection(env, client, monkeypatch):
+    chat_api(monkeypatch, env[2], kind="group")
+    admitted = await client.post("/api/groups", json={"group_id": TARGET})
+    assert admitted.status_code == 200 and admitted.json()["approved"]
+    activation = await client.post(f"/api/groups/{TARGET}/activate")
+    assert activation.status_code == 422 and "超级群" in activation.text
+    async with env[1].sessions() as session:
+        group = await session.get(Group, TARGET)
+        assert group.type == "group" and not group.enabled
+
+
 async def test_readmitting_group_preserves_existing_features_and_settings(env, monkeypatch):
     settings, db, tg, service = env
     async with db.transaction() as session:

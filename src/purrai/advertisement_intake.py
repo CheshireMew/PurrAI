@@ -39,7 +39,8 @@ class AdvertisementIntake:
             return
         sender = message_sender(message)
         text = message_text(message)
-        attached_content = bool(message_content(message)[1] or inline_buttons(message))
+        attached_content = bool(message_content(message)[1] or inline_buttons(message)
+                                or (message.get("quote") or {}).get("text", "").strip())
         group_id = message.get("chat", {}).get("id")
         if (
             message.get("chat", {}).get("type") not in ("group", "supergroup")

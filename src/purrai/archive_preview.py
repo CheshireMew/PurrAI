@@ -26,7 +26,8 @@ def evaluate_saved(message, settings, rules, newcomer, own_keys, linked, proofs,
     assessment = result.newcomer if newcomer else result.ordinary
     reasons = list(dict.fromkeys(assessment["reasons"] + assessment["name_reasons"]))
     if settings.get("external_group_ban", True):
-        reasons += external_channel_reasons(channel_sources(message), message["chat"]["id"], settings, rules, linked_channel_id=linked)
+        reasons += external_channel_reasons(channel_sources(message), message["chat"]["id"], settings, rules,
+                                            linked_channel_id=linked, text=message_content(message)[0])
     reasons += link_reasons(message, SimpleNamespace(id=message["chat"]["id"], settings=settings), rules, own_keys, proofs)
     ban = any(classifies(reason, "contact", rules) or is_ban_reason(reason, rules) for reason in reasons)
     sender_chat = bool(message.get("sender_chat"))

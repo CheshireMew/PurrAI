@@ -132,7 +132,7 @@ BOOLEANS = {
     "advertising_ban": "明确广告招揽永久封禁",
     "inline_buttons_ban": "带按钮消息删除并永久封禁",
     "contact_ads_only": "只拦截广告联系人名片",
-    "external_group_ban": "外群链接、外部频道引用及转发永久封禁",
+    "external_group_ban": "拦截外群链接及来自外群、频道的引用和转发",
     "external_invite_ban": "外部私密邀请统一封禁",
 }
 

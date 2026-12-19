@@ -62,7 +62,7 @@ for (const width of [1440, 390]) {
     await input.fill('45'); await input.press('Tab')
     await dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: 'AI广告累计处理', exact: true }) }).locator('.el-select__wrapper').click()
     await page.getByRole('option', { name: '只删除广告消息', exact: true }).click()
-    await dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '转发或引用外部频道的处理', exact: true }) }).locator('.el-select__wrapper').click()
+    await dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '引用或转发外群、频道消息的处理', exact: true }) }).locator('.el-select__wrapper').click()
     await page.getByRole('option', { name: '删消息并永久禁言', exact: true }).click()
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy()
     await dialog.getByRole('tab', { name: '群聊天', exact: true }).click()
