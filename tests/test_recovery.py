@@ -62,8 +62,10 @@ async def test_revoking_warning_before_pending_mute_prevents_penalty(env):
     _, database, telegram, service = env
     async with database.transaction() as session:
         session.add(Rule(group_id=-1001, kind="keyword", value="广告"))
+    # Exercise warning revocation without triggering a separate fast or slow repeat mute.
+    first = int(time.time()) - 80
     for number in range(3):
-        await service.message(message(number, "广告"))
+        await service.message(message(number, "广告", date=first + number * 40))
     async with database.transaction() as session:
         violation = await session.scalar(select(Violation))
         violation.warning_active = False

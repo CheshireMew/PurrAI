@@ -21,9 +21,11 @@ from purrai.verification_state import ACTIVE
 
 SPAM_SETTINGS = ("repeat_enabled", "repeat_window", "repeat_count", "similar_enabled", "similar_window",
                  "similar_count", "similar_threshold", "similar_min_length", "burst_enabled", "burst_window", "burst_count", "spam_mute_seconds")
+SLOW_REPEAT_SETTINGS = ("slow_repeat_enabled", "slow_repeat_window", "slow_repeat_count", "slow_repeat_min_interval",
+                        "slow_repeat_min_percent", "spam_mute_seconds")
 
 
-async def apply_penalty(session, group, violation, member, actor_id=None, reason="", *, evidence=None):
+async def apply_penalty(session, group, violation, member, actor_id=None, reason="", *, evidence=None, slow_repeat_ids=()):
     from purrai.message_emoji import remember_packs
     await remember_packs(session, group, violation, evidence)
     from purrai.promotion_targets import remember_targets
@@ -41,6 +43,14 @@ async def apply_penalty(session, group, violation, member, actor_id=None, reason
         if evidence.get("links"):
             message_evidence["message_evidence"] = evidence
     identifiers = []
+    spam = any(matches(item, "spam", rules) for item in violation.reasons)
+    guard = {}
+    if spam:
+        keys = SLOW_REPEAT_SETTINGS if slow_repeat_ids else SPAM_SETTINGS
+        guard["spam_settings"] = {key: group.settings.get(key) for key in keys}
+        if slow_repeat_ids:
+            trigger = await session.get(Fingerprint, (group.id, violation.user_id, violation.message_id))
+            guard["slow_repeat"] = {"ids": list(slow_repeat_ids), "digest": trigger.digest, "generation": trigger.generation}
     if violation.message_violation:
         action = await enqueue(
             session,
@@ -50,8 +60,7 @@ async def apply_penalty(session, group, violation, member, actor_id=None, reason
             violation.user_id,
             {"message_id": violation.message_id, "violation_id": violation.id,
              **message_evidence,
-             **({"spam_settings": {key: group.settings.get(key) for key in SPAM_SETTINGS}}
-                if all(matches(item, "spam", rules) for item in violation.reasons) else {})},
+             **(guard if all(matches(item, "spam", rules) for item in violation.reasons) else {})},
             1,
             actor_id,
             reason,
@@ -121,7 +130,7 @@ async def apply_penalty(session, group, violation, member, actor_id=None, reason
             reason if profile else reason or "正文广告规则命中，删除消息并永久禁言",
         )
         identifiers.append(action.id)
-    elif any(matches(item, "spam", rules) for item in violation.reasons) and not violation.sender_chat:
+    elif spam and not violation.sender_chat:
         if member is None:
             member = Member(group_id=group.id, user_id=violation.user_id, joined_at=0)
             session.add(member)
@@ -130,15 +139,15 @@ async def apply_penalty(session, group, violation, member, actor_id=None, reason
         if fingerprint:
             action = await enqueue(session, "spam_mute", f"spam-mute:{violation.id}", group.id, violation.user_id,
                 {"violation_id": violation.id, "message_id": violation.message_id, "generation": member.generation,
-                 "fingerprint": fingerprint.digest,
-                 "spam_settings": {key: group.settings.get(key) for key in SPAM_SETTINGS}},
-                1, actor_id, "刷屏命中，按当前设置删除消息并临时禁言")
+                 "fingerprint": fingerprint.digest, **guard},
+                1, actor_id, "慢速重复刷屏，删除重复消息并临时禁言" if slow_repeat_ids else "刷屏命中，按当前设置删除消息并临时禁言")
             identifiers.append(action.id)
             if any(matches(item, "repeat", rules) for item in violation.reasons):
                 copies = await session.scalars(select(Fingerprint).where(
                     Fingerprint.group_id == group.id, Fingerprint.user_id == violation.user_id,
                     Fingerprint.generation == fingerprint.generation, Fingerprint.digest == fingerprint.digest,
-                    Fingerprint.created_at >= fingerprint.created_at - group.settings["repeat_window"],
+                    (Fingerprint.message_id.in_(slow_repeat_ids) if slow_repeat_ids else
+                     Fingerprint.created_at >= fingerprint.created_at - group.settings["repeat_window"]),
                     Fingerprint.created_at <= fingerprint.created_at,
                     Fingerprint.message_id != violation.message_id,
                 ))
@@ -151,7 +160,7 @@ async def apply_penalty(session, group, violation, member, actor_id=None, reason
                     deletion = await enqueue(session, "delete", f"repeat-delete:{group.id}:{violation.user_id}:{copy.message_id}",
                         group.id, violation.user_id,
                         {"message_id": copy.message_id, "violation_id": violation.id, "spam_fingerprint": copy.digest,
-                         "spam_settings": {key: group.settings.get(key) for key in SPAM_SETTINGS}},
+                         **guard},
                         1, actor_id, "清理同一成员的重复刷屏消息")
                     identifiers.append(deletion.id)
     return identifiers

@@ -65,9 +65,10 @@ def photo(identifier, caption="", user_id=42):
     return payload
 
 
-async def speak(service, user_id=42, start=1):
+async def speak(service, user_id=42, start=1, *, spacing=0):
+    instant = int(time.time())
     for identifier, text in enumerate(("大家好", "今天天气不错", "想了解一下这个话题"), start):
-        await service.message(message(identifier, text, user_id=user_id))
+        await service.message(message(identifier, text, user_id=user_id, date=instant - (start + 2 - identifier) * spacing))
 
 
 def deleted(telegram):
@@ -126,7 +127,8 @@ async def test_third_distinct_text_unlocks_media_and_caption_does_not_count(env,
         payload = message(identifier, "")
         payload.pop("text")
         return {**payload, **media, **({"caption": caption} if caption else {})}
-    await service.message(message(1, "第一句"))
+    # Earning media access does not exempt the fourth send from burst detection.
+    await service.message(message(1, "第一句", date=int(time.time()) - 15))
     await service.message(incoming(2, "第二句媒体说明"))
     await service.message(message(3, "第二句"))
     await service.message(incoming(4))
@@ -142,9 +144,10 @@ async def test_third_distinct_text_unlocks_media_and_caption_does_not_count(env,
 
 async def test_same_text_punctuation_edits_commands_and_emoji_do_not_inflate_credit(env):
     _, database, telegram, service = env
-    await service.message(message(1, "你好"))
+    first = int(time.time()) - 15
+    await service.message(message(1, "你好", date=first))
     await service.message(message(2, "你 好！！"))
-    await service.message(message(1, "编辑的第二句"), edited=True)
+    await service.message(message(1, "编辑的第二句", date=first, edit_date=first + 15), edited=True)
     await service.message(message(3, "/help"))
     await service.message(message(4, "😂"))
     await service.message(message(5, "???"))
@@ -181,9 +184,9 @@ async def test_archive_disabled_still_tracks_text_and_caption_deleted_whole(env)
     async with database.transaction() as session:
         group = await session.get(Group, -1001)
         group.settings = {**group.settings, "archive_enabled": False}
-    await service.message(photo(1, "说明文字一起删"))
+    await service.message({**photo(1, "说明文字一起删"), "date": int(time.time()) - 30})
     await drain(service)
-    await speak(service, start=2)
+    await speak(service, start=2, spacing=10)
     await service.message(photo(10))
     await drain(service)
     assert deleted(telegram) == [1]
@@ -420,7 +423,7 @@ async def test_queued_media_exemption_does_not_cancel_an_advertising_violation(e
     async with db.transaction() as session:
         session.add(Rule(group_id=-1001, kind="keyword", value="广告"))
         (await session.get(Member, (-1001, 42))).join_observed = False
-    await svc.message(photo(10, "广告"))
+    await svc.message({**photo(10, "广告"), "date": int(time.time()) - 15})
     await speak(svc, start=11)
     await drain(svc)
     assert deleted(tg) == [10]

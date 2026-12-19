@@ -174,8 +174,9 @@ class ConfigurationPanels:
                     value="kick",
                 ),
             ]
+        settings = GroupSettings.model_validate(group.settings)
         for key in keys:
-            value = group.settings.get(key, False) if key in BOOLEANS else group.settings[key]
+            value = getattr(settings, key)
             name = BOOLEANS.get(key) or NUMBERS[key]
             if key in BOOLEANS:
                 buttons.append(

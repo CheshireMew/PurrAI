@@ -116,16 +116,16 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "775c41cb6578acf89e83310ee5f06cc65b454e933f7f47605ce608e031ebdfd6",
-      "line": 140,
+      "digest": "2818d72147420cee511dfe067cc09563014b4110fbf5af4f08eb156f9635b9cc",
+      "line": 141,
       "examples": [
         "临时应急保护持续时间（秒）",
         "发图及表情前独立文字条数（0 关闭）",
         "多账号刷屏最短内容长度",
         "多账号刷屏统计窗口（秒）",
-        "手动封禁及申请重试间隔（秒）"
+        "慢速重复最短间隔（秒）"
       ],
-      "review": "2026-12-11: User requested observation and erroneous-unban fixes. Only operation/setting display labels changed; no user text or business vocabulary matching."
+      "review": "2026-12-11: User requested observation and erroneous-unban fixes. Only operation/setting display labels changed; no user text or business vocabulary matching. 2026-12-20: NUMBERS adds four display labels for the slow-repeat window, count, spacing and share. The labels supply no thresholds or matching text."
     },
     {
       "path": "src/purrai/admin_labels.py",
@@ -1047,7 +1047,7 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "2ee6a42e8f117b9e346f3271b7c04585e447353cfe95bbb4f9b700a4324fff61",
+      "digest": "dc99c8fb145f94a12afcd2800a591505031c8548ccb6762c4597a0e0e8cded25",
       "line": 115,
       "examples": [
         "入群验证",
@@ -1056,7 +1056,7 @@
         "只拦截广告联系人名片",
         "在群内显示管理操作提交提示"
       ],
-      "review": "2026-11-23: User requested optional submission receipts with automatic cleanup. BOOLEANS contains only administrator setting names and display labels, never advertising match data. 2026-11-26: Added the user-requested linked_channel_auto_unpin setting label only. 2026-12-19: Only external_group_ban's display label changed to include cross-group references and forwards. This dictionary supplies administration UI text and does not inspect messages."
+      "review": "2026-11-23: User requested optional submission receipts with automatic cleanup. BOOLEANS contains only administrator setting names and display labels, never advertising match data. 2026-11-26: Added the user-requested linked_channel_auto_unpin setting label only. 2026-12-19: Only external_group_ban's display label changed to include cross-group references and forwards. This dictionary supplies administration UI text and does not inspect messages. 2026-12-20: Added only the display label for the slow_repeat_enabled switch."
     },
     {
       "path": "src/purrai/chat_input.py",

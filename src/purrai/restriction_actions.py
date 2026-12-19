@@ -213,6 +213,8 @@ class RestrictionActions:
             await cleanup(session, verification)
 
     async def spam_mute(self, session, action, group, verification, member):
+        from purrai.message_activity import slow_repeat_unchanged
+
         if member and (member.owned_restriction or {}).get("source_action") == action.id:
             await self.mute(session, action, group, verification, member)
             return
@@ -220,7 +222,8 @@ class RestrictionActions:
         settings = action.payload.get("spam_settings", {})
         if (not member or not member.present or not settings or now() - action.created_at > 600
                 or not fingerprint or fingerprint.digest != action.payload.get("fingerprint")
-                or any(group.settings.get(key) != value for key, value in settings.items())):
+                or any(group.settings.get(key) != value for key, value in settings.items())
+                or not await slow_repeat_unchanged(session, action, member)):
             action.state, action.error = "cancelled", "消息或刷屏设置已变化，取消旧处罚"
             return
         await self.mute(session, action, group, verification, member)

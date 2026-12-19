@@ -45,8 +45,13 @@ class NotificationActions:
             action.payload = {**action.payload, "already_absent": True}
 
     async def delete(self, session, action, group, verification, member):
+        from purrai.message_activity import slow_repeat_unchanged
+
         if any(group.settings.get(key) != value for key, value in action.payload.get("spam_settings", {}).items()):
             action.state, action.error = "cancelled", "刷屏设置已变化，取消旧删除任务"
+            return
+        if not await slow_repeat_unchanged(session, action, member):
+            action.state, action.error = "cancelled", "慢速重复消息已变化，取消旧删除任务"
             return
         if "spam_fingerprint" in action.payload:
             from purrai.models import Fingerprint

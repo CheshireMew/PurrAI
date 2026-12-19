@@ -251,13 +251,16 @@ def ai_keyword_hints(text, rules, sender_name="", sender_bio=""):
     return hints
 
 
-def activity_reasons(settings, repeats, similar, burst):
+def activity_reasons(settings, repeats, similar, burst, *, slow_repeat=False):
+    from purrai.schemas import GroupSettings
+
+    defaults = GroupSettings.model_fields
     reasons = []
-    if settings.get("repeat_enabled") and repeats >= settings["repeat_count"]:
+    if slow_repeat or (settings.get("repeat_enabled") and repeats >= settings["repeat_count"]):
         reasons.append("重复刷屏")
-    if settings.get("similar_enabled") and similar >= settings.get("similar_count", 4):
+    if settings.get("similar_enabled") and similar >= settings.get("similar_count", defaults["similar_count"].default):
         reasons.append("近似内容刷屏")
-    if settings.get("burst_enabled") and burst >= settings.get("burst_count", 8):
+    if settings.get("burst_enabled") and burst >= settings.get("burst_count", defaults["burst_count"].default):
         reasons.append("短时间连续发送")
     return reasons
 

@@ -65,6 +65,16 @@ for (const width of [1440, 390]) {
     await dialog.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '引用或转发外群、频道消息的处理', exact: true }) }).locator('.el-select__wrapper').click()
     await page.getByRole('option', { name: '删消息并永久禁言', exact: true }).click()
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy()
+    await dialog.getByRole('tab', { name: '防广告', exact: true }).click()
+    await expect(dialog.getByRole('switch', { name: '慢速重复刷屏检测', exact: true })).toBeChecked()
+    await expect(dialog.getByLabel('重复消息触发条数', { exact: true })).toHaveValue('5')
+    const slowCount = dialog.getByLabel('慢速重复触发条数', { exact: true })
+    await expect(slowCount).toHaveValue('3')
+    await expect(dialog.getByLabel('慢速重复检测窗口（秒）', { exact: true })).toHaveValue('2400')
+    await expect(dialog.getByLabel('慢速重复最短间隔（秒）', { exact: true })).toHaveValue('60')
+    await expect(dialog.getByLabel('相同内容占本人发言的最低比例（%）', { exact: true })).toHaveValue('80')
+    await slowCount.fill('4'); await slowCount.press('Tab')
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy()
     await dialog.getByRole('tab', { name: '群聊天', exact: true }).click()
     for (const [key, value] of Object.entries({ chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })) {
       const field = dialog.getByLabel((catalog.settings.labels as Record<string, string>)[key], { exact: true })
@@ -72,7 +82,9 @@ for (const width of [1440, 390]) {
     }
     const request = page.waitForRequest(r => r.method() === 'PATCH' && r.url().endsWith('/settings'))
     await dialog.getByRole('button', { name: '保存', exact: true }).click()
-    expect((await request).postDataJSON().settings).toMatchObject({ ai_ad_mute_notice: true, notice_seconds: 45, ai_ad_penalty: 'delete', external_channel_penalty: 'permanent_mute', chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })
+    const changes = (await request).postDataJSON().settings
+    expect(changes).toMatchObject({ slow_repeat_count: 4, ai_ad_mute_notice: true, notice_seconds: 45, ai_ad_penalty: 'delete', external_channel_penalty: 'permanent_mute', chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })
+    expect(changes).not.toHaveProperty('repeat_count')
     await expect(dialog).not.toBeVisible()
   })
 

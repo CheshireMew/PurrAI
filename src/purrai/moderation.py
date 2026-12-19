@@ -256,7 +256,8 @@ class Moderation:
             result["reasons"].append(coordinated)
         if activity.newcomer and not assessment.newcomer_exempt and (urls or message_links(message)) and (await emergency_state(session, group_id)).get("active"):
             result["reasons"].append("临时应急保护：新人链接消息暂时拦截")
-        result["reasons"].extend(activity_reasons(group.settings, activity.repeats, activity.similar, activity.burst))
+        result["reasons"].extend(activity_reasons(group.settings, activity.repeats, activity.similar, activity.burst,
+                                                  slow_repeat=bool(activity.slow_repeat_ids)))
         reasons = list(dict.fromkeys(result["reasons"] + result["name_reasons"]))
         if not sender_chat and active_settings.get("external_group_ban", True):
             sources = external_channel_reasons(channel_sources(message), group.id, active_settings, rules,
@@ -287,7 +288,8 @@ class Moderation:
             message_violation=bool(result["reasons"]),
         )
         if changed:
-            await apply_penalty(session, group, violation, member, evidence={"message": message, "links": [],
+            await apply_penalty(session, group, violation, member, slow_repeat_ids=activity.slow_repeat_ids,
+                evidence={"message": message, "links": [],
                 "bio_dependent": bool(result.get("bio_reasons")),
                 "version": [message.get("edit_date", message["date"]), bool(edited), update_id],
                 "check_message_rules": bool(channel_sources(message)) or result.get("message_emoji_hit", False)

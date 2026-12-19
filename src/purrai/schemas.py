@@ -118,15 +118,29 @@ class GroupSettings(BaseModel):
     newcomer_wallets: bool = True
     repeat_enabled: bool = True
     repeat_window: int = Field(default=30, ge=5, le=3600)
-    repeat_count: int = Field(default=5, ge=2, le=100)
+    repeat_count: int = Field(default=3, ge=2, le=100)
+    slow_repeat_enabled: bool = True
+    slow_repeat_window: int = Field(default=2400, ge=60, le=3600)
+    slow_repeat_count: int = Field(default=3, ge=3, le=100)
+    slow_repeat_min_interval: int = Field(default=60, ge=1, le=1800)
+    slow_repeat_min_percent: int = Field(default=80, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def valid_slow_repeat(self, info: ValidationInfo):
+        if info.context and info.context.get("partial"):
+            return self
+        if self.slow_repeat_enabled and (self.slow_repeat_count - 1) * self.slow_repeat_min_interval > self.slow_repeat_window:
+            raise ValueError("慢速重复检测窗口太短，请增加窗口时长或降低触发条数、最短间隔")
+        return self
+
     similar_enabled: bool = True
     similar_window: int = Field(default=60, ge=5, le=3600)
-    similar_count: int = Field(default=4, ge=2, le=100)
+    similar_count: int = Field(default=3, ge=2, le=100)
     similar_threshold: int = Field(default=85, ge=70, le=100)
     similar_min_length: int = Field(default=12, ge=8, le=200)
     burst_enabled: bool = True
     burst_window: int = Field(default=10, ge=2, le=300)
-    burst_count: int = Field(default=8, ge=3, le=100)
+    burst_count: int = Field(default=4, ge=3, le=100)
     coordinated_enabled: bool = False
     coordinated_window: int = Field(default=60, ge=5, le=3600)
     coordinated_count: int = Field(default=4, ge=2, le=100)

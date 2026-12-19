@@ -141,8 +141,11 @@ async def test_mention_allow_list_does_not_exempt_keywords_or_similar_email_text
 async def test_similar_spam_ignores_emoji_variation_and_mutes_thirty_minutes(env):
     _, database, telegram, service = env
     text = "欢迎了解今天的活动详情查看介绍获取更多信息参与我们正在举行的主题活动"
-    for identifier, emoji in enumerate(("🎁", "🌟", "🎈", "✨")):
+    for identifier, emoji in enumerate(("🎁", "🌟", "🎈"), start=1):
         await service.message(named(identifier, text + emoji))
+        if identifier < 3:
+            async with database.sessions() as session:
+                assert await session.scalar(select(Violation)) is None
     await drain(service)
     assert [data["message_id"] for method, data in telegram.calls if method == "delete_message"] == [3]
     restrictions = [data for method, data in telegram.calls if method == "restrict_chat_member"]
@@ -315,7 +318,9 @@ def test_chinese_adjacent_mentions_do_not_bypass_filter_but_emails_are_not_menti
 
 async def test_short_numeric_messages_do_not_become_long_enough_for_similarity_detection(env):
     _, database, telegram, service = env
+    # Keep all four in the similarity window, outside the independent burst window.
+    sent = int(time.time()) - 36
     for identifier, body in enumerate(("1 2 3", "4 5 6", "7 8 9", "9 8 7")):
-        await service.message(named(identifier, body))
+        await service.message({**named(identifier, body), "date": sent + 12 * identifier})
     await drain(service)
     assert not any(method == "delete_message" for method, _ in telegram.calls)

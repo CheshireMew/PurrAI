@@ -56,6 +56,9 @@ async def update_shared(session, settings=None, rules=None):
             overrides = set(group.setting_overrides or [])
             group.settings = {**group.settings, **{key: copy.deepcopy(value)
                               for key, value in current.settings.items() if key not in overrides}}
+            # A shared window and a local interval/count must still be achievable together.
+            if overrides and any(key.startswith("slow_repeat_") for key in settings):
+                GroupSettings.model_validate(group.settings)
     if rules is not None:
         old_rules = {item["id"]: item for item in current.rules}
         old_ids = set(old_rules)

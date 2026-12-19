@@ -104,15 +104,20 @@
       "newcomer_wallets": true,
       "repeat_enabled": true,
       "repeat_window": 30,
-      "repeat_count": 5,
+      "repeat_count": 3,
+      "slow_repeat_enabled": true,
+      "slow_repeat_window": 2400,
+      "slow_repeat_count": 3,
+      "slow_repeat_min_interval": 60,
+      "slow_repeat_min_percent": 80,
       "similar_enabled": true,
       "similar_window": 60,
-      "similar_count": 4,
+      "similar_count": 3,
       "similar_threshold": 85,
       "similar_min_length": 12,
       "burst_enabled": true,
       "burst_window": 10,
-      "burst_count": 8,
+      "burst_count": 4,
       "coordinated_enabled": false,
       "coordinated_window": 60,
       "coordinated_count": 4,
@@ -595,10 +600,43 @@
         "type": "integer"
       },
       "repeat_count": {
-        "default": 5,
+        "default": 3,
         "maximum": 100,
         "minimum": 2,
         "title": "Repeat Count",
+        "type": "integer"
+      },
+      "slow_repeat_enabled": {
+        "default": true,
+        "title": "Slow Repeat Enabled",
+        "type": "boolean"
+      },
+      "slow_repeat_window": {
+        "default": 2400,
+        "maximum": 3600,
+        "minimum": 60,
+        "title": "Slow Repeat Window",
+        "type": "integer"
+      },
+      "slow_repeat_count": {
+        "default": 3,
+        "maximum": 100,
+        "minimum": 3,
+        "title": "Slow Repeat Count",
+        "type": "integer"
+      },
+      "slow_repeat_min_interval": {
+        "default": 60,
+        "maximum": 1800,
+        "minimum": 1,
+        "title": "Slow Repeat Min Interval",
+        "type": "integer"
+      },
+      "slow_repeat_min_percent": {
+        "default": 80,
+        "maximum": 100,
+        "minimum": 1,
+        "title": "Slow Repeat Min Percent",
         "type": "integer"
       },
       "similar_enabled": {
@@ -614,7 +652,7 @@
         "type": "integer"
       },
       "similar_count": {
-        "default": 4,
+        "default": 3,
         "maximum": 100,
         "minimum": 2,
         "title": "Similar Count",
@@ -647,7 +685,7 @@
         "type": "integer"
       },
       "burst_count": {
-        "default": 8,
+        "default": 4,
         "maximum": 100,
         "minimum": 3,
         "title": "Burst Count",
@@ -781,6 +819,10 @@
       "media_min_text_messages": "发图及表情前独立文字条数（0 关闭）",
       "repeat_window": "重复检测窗口（秒）",
       "repeat_count": "重复消息触发条数",
+      "slow_repeat_window": "慢速重复检测窗口（秒）",
+      "slow_repeat_count": "慢速重复触发条数",
+      "slow_repeat_min_interval": "慢速重复最短间隔（秒）",
+      "slow_repeat_min_percent": "相同内容占本人发言的最低比例（%）",
       "similar_window": "近似内容窗口（秒）",
       "similar_count": "近似内容触发条数",
       "similar_threshold": "近似程度（百分比）",
@@ -803,6 +845,7 @@
       "newcomer_forwards": "新成员限制用户及频道转发",
       "newcomer_wallets": "全员拦截钱包及代币合约地址",
       "repeat_enabled": "重复刷屏检测",
+      "slow_repeat_enabled": "慢速重复刷屏检测",
       "block_invites": "群邀请链接拦截",
       "similar_enabled": "近似内容刷屏检测",
       "burst_enabled": "连续发送检测",
@@ -883,6 +926,11 @@
       "repeat_enabled": "重复刷屏检测",
       "repeat_window": "重复检测窗口（秒）",
       "repeat_count": "重复消息触发条数",
+      "slow_repeat_enabled": "慢速重复刷屏检测",
+      "slow_repeat_window": "慢速重复检测窗口（秒）",
+      "slow_repeat_count": "慢速重复触发条数",
+      "slow_repeat_min_interval": "慢速重复最短间隔（秒）",
+      "slow_repeat_min_percent": "相同内容占本人发言的最低比例（%）",
       "similar_enabled": "近似内容刷屏检测",
       "similar_window": "近似内容窗口（秒）",
       "similar_count": "近似内容触发条数",

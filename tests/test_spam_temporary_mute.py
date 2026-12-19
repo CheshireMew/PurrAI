@@ -3,6 +3,114 @@ from sqlalchemy import select
 
 from conftest import drain, message
 from purrai.models import Action, Group, Member, Violation, Whitelist, now
+from purrai.public_policy import published
+from purrai.schemas import GroupSettings
+
+
+def test_spam_defaults_match_public_install():
+    cfg = GroupSettings()
+    assert (cfg.repeat_window, cfg.repeat_count, cfg.similar_window, cfg.similar_count,
+            cfg.burst_window, cfg.burst_count) == (30, 3, 60, 3, 10, 4)
+    assert cfg.slow_repeat_enabled
+    assert (cfg.slow_repeat_window, cfg.slow_repeat_count, cfg.slow_repeat_min_interval,
+            cfg.slow_repeat_min_percent) == (2400, 3, 60, 80)
+    public = published()["settings"]
+    for key, value in cfg.model_dump().items():
+        if key.startswith(("repeat_", "slow_repeat_", "similar_", "burst_")):
+            assert public[key] == value
+
+
+@pytest.mark.parametrize("text", ["15.", "雾蓝的风筝"])
+async def test_slow_repeats_only_delete_three_matching_messages_and_mute(env, text):
+    _, db, tg, service = env
+    instant = int(now())
+    # The first three messages were 710 and 526 seconds apart.
+    for identifier, age in ((1, 2500), (2, 1236), (3, 526)):
+        await service.message(message(identifier, text, date=instant - age))
+    await service.message(message(4, text, user_id=43, date=instant - 300))
+    async with db.sessions() as session:
+        assert await session.scalar(select(Violation)) is None
+    await service.message(message(5, text, date=instant))
+    await drain(service)
+    assert sorted(data["message_id"] for op, data in tg.calls if op == "delete_message") == [2, 3, 5]
+    assert [data["user_id"] for op, data in tg.calls if op == "restrict_chat_member"] == [42]
+    assert not any(op == "ban_chat_member" for op, _ in tg.calls)
+    async with db.sessions() as session:
+        mute = await session.scalar(select(Action).where(Action.kind == "spam_mute"))
+        assert mute.state == "succeeded" and mute.payload["slow_repeat"]["ids"] == [5, 3, 2]
+
+
+@pytest.mark.parametrize("case", ["short_gap", "chat", "expired", "album", "disabled", "whitelist", "admin"])
+async def test_slow_repeat_false_positives(env, client, case):
+    _, db, tg, service = env
+    if case == "disabled":
+        response = await client.patch("/api/groups/-1001/settings", json={"settings": {"slow_repeat_enabled": False}})
+        assert response.status_code == 200
+    elif case == "whitelist":
+        async with db.transaction() as session:
+            session.add(Whitelist(group_id=-1001, user_id=42, moderation=True))
+    elif case == "admin":
+        tg.members[(-1001, 42)] = {"status": "administrator"}
+    instant = int(now())
+    ages = {"short_gap": (550, 500, 0), "expired": (2450, 500, 0)}.get(case, (1000, 500, 0))
+    for identifier, age in enumerate(ages, 1):
+        if case == "chat" and identifier == 2:
+            await service.message(message(8, "明天几点碰面", date=instant - 750))
+        extra = {"media_group_id": "one"} if case == "album" and identifier < 3 else {}
+        await service.message(message(identifier, "收到", date=instant - age, **extra))
+    await drain(service)
+    assert not any(op in ("delete_message", "restrict_chat_member") for op, _ in tg.calls)
+    async with db.sessions() as session:
+        assert await session.scalar(select(Violation)) is None
+
+
+@pytest.mark.parametrize("change", ["earlier_edit", "settings", "none"])
+async def test_slow_repeat_uses_saved_ratio_and_rechecks_all_evidence(env, client, change):
+    _, db, tg, service = env
+    response = await client.patch("/api/groups/-1001/settings", json={"settings": {
+        "slow_repeat_min_percent": 75, "repeat_enabled": False, "slow_repeat_window": 1800}})
+    assert response.status_code == 200
+    instant = int(now())
+    for identifier, age in enumerate((1200, 900, 600, 0), 1):
+        await service.message(message(identifier, "蓝鲸" if identifier != 2 else "晚安", date=instant - age))
+    async with db.sessions() as session:
+        assert await session.scalar(select(Action).where(Action.kind == "spam_mute")) is not None
+    if change == "earlier_edit":
+        await service.message(message(1, "纠正后的内容", date=instant - 1200, edit_date=instant), edited=True)
+    elif change == "settings":
+        response = await client.patch("/api/groups/-1001/settings", json={"settings": {"slow_repeat_min_percent": 80}})
+        assert response.status_code == 200
+    await drain(service)
+    assert sorted(data["message_id"] for op, data in tg.calls if op == "delete_message") == (
+        [1, 3, 4] if change == "none" else [])
+    assert sum(op == "restrict_chat_member" for op, _ in tg.calls) == (1 if change == "none" else 0)
+
+
+async def test_slow_repeat_settings_validate_inherited_window_and_local_spacing(client):
+    response = await client.patch("/api/groups/-1001/settings", json={"settings": {"slow_repeat_min_interval": 700}})
+    assert response.status_code == 200
+    result = await client.patch("/api/settings/defaults", json={
+        "settings": {"slow_repeat_window": 1200}, "request_id": "invalid-slow-window"})
+    assert result.status_code == 422
+    result = await client.patch("/api/settings/defaults", json={
+        "settings": {"slow_repeat_window": 2100, "slow_repeat_count": 4}, "request_id": "valid-slow-window"})
+    assert result.status_code == 200
+    group = (await client.get("/api/groups/-1001/settings/inheritance")).json()
+    assert group["settings"]["slow_repeat_min_interval"] == 700
+    assert group["settings"]["slow_repeat_window"] == 2100 and group["settings"]["slow_repeat_count"] == 4
+
+
+async def test_four_different_messages_in_ten_seconds_trigger_burst(env):
+    _, db, tg, service = env
+    instant = int(now())
+    for identifier, body in enumerate(("一", "二", "三", "四"), 1):
+        await service.message(message(identifier, body, date=instant - (4 - identifier)))
+        if identifier < 4:
+            async with db.sessions() as session:
+                assert await session.scalar(select(Violation)) is None
+    await drain(service)
+    assert [kw["message_id"] for op, kw in tg.calls if op == "delete_message"] == [4]
+    assert sum(op == "restrict_chat_member" for op, _ in tg.calls) == 1
 
 
 async def test_configured_hour_window_catches_ten_to_thirty_minute_repeats(env, client):

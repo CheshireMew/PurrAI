@@ -103,8 +103,11 @@ async def test_real_events_signin_alias_query_rank_and_replay(client, env):
     _, db, tg, service = env
     await configure(client)
     runtime = Runtime(db, tg, service)
+    # Keep the replay timestamp identical and the four distinct commands outside one burst.
+    first = int(now()) - 15
     for identifier, text in [(1, "签到"), (1, "签到"), (2, "签到加积分"), (3, "积分"), (4, "积分排行")]:
-        await runtime.events.message(Message.model_validate(user_message(identifier, text)))
+        incoming = user_message(identifier, text, date=first + (identifier - 1) * 5)
+        await runtime.events.message(Message.model_validate(incoming))
         await drain(service)
     assert await balance(db) == 10
     replies = [args["text"] for method, args in tg.calls if method == "send_message"]

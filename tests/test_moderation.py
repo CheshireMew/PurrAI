@@ -36,7 +36,7 @@ async def test_multiple_body_violations_and_sender_channel_only_delete(env):
     _, database, telegram, service = env
     await rule(database)
     for identifier in range(3):
-        await service.message(message(identifier, "广告"))
+        await service.message(message(identifier, f"广告{identifier}"))
     await drain(service)
     assert not any(method in ("restrict_chat_member", "ban_chat_member") for method, _ in telegram.calls)
     assert len([1 for method, _ in telegram.calls if method == "delete_message"]) == 3
@@ -46,6 +46,17 @@ async def test_multiple_body_violations_and_sender_channel_only_delete(env):
         method in ("restrict_chat_member", "ban_chat_member") and kwargs["user_id"] == -2002
         for method, kwargs in telegram.calls
     )
+
+
+async def test_three_identical_keyword_violations_also_trigger_repeat_mute(env):
+    _, database, telegram, service = env
+    await rule(database)
+    for identifier in (1, 2, 3):
+        await service.message(message(identifier, "广告"))
+    await drain(service)
+    assert sorted(data["message_id"] for method, data in telegram.calls if method == "delete_message") == [1, 2, 3]
+    assert [data["user_id"] for method, data in telegram.calls if method == "restrict_chat_member"] == [42]
+    assert not any(method == "ban_chat_member" for method, _ in telegram.calls)
 
 
 async def test_newcomer_contacts_and_hidden_link(env):
@@ -78,12 +89,12 @@ async def test_whitelist_and_admin_exempt(env):
 
 async def test_repeat_rule_does_not_count_edited_message_twice(env):
     _, database, _, service = env
-    for identifier in range(4):
+    for identifier in (1, 2):
         await service.message(message(identifier, "重复内容"))
-    await service.message(message(3, "重复内容"), edited=True)
+    await service.message(message(2, "重复内容"), edited=True)
     async with database.sessions() as session:
         assert not (await session.scalars(select(Violation))).all()
-    await service.message(message(4, "重复内容"))
+    await service.message(message(3, "重复内容"))
     async with database.sessions() as session:
         assert len((await session.scalars(select(Violation))).all()) == 1
 

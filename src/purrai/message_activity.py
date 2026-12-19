@@ -2,15 +2,16 @@
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from purrai.models import (
     Fingerprint,
     now,
 )
-from purrai.rules import content_digest, is_similar, similarity_signature
+from purrai.rules import content_digest, is_similar, normalize, similarity_signature
+from purrai.schemas import GroupSettings
 from purrai.message_identity import message_sender
-from purrai.state_retention import trim_member_fingerprints
+from purrai.state_retention import FINGERPRINT_LIMIT, trim_member_fingerprints
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,43 @@ class MessageActivity:
     repeats: int
     similar: int
     burst: int
+    slow_repeat_ids: tuple[int, ...] = ()
+
+
+def slow_repeat_ids(recent, current, cfg):
+    """Use the sender's own batches in this membership, newest first."""
+    if not cfg.slow_repeat_enabled or not current.digest or not recent or recent[0].message_id != current.message_id:
+        return ()
+    batches = set()
+    copies = {}
+    for row in recent:
+        if row.created_at < current.created_at - cfg.slow_repeat_window:
+            break
+        batches.add(row.batch_key)
+        if row.digest == current.digest:
+            copies.setdefault(row.batch_key, row)
+    if len(copies) < cfg.slow_repeat_count or len(copies) * 100 < cfg.slow_repeat_min_percent * len(batches):
+        return ()
+    # Don't turn a quick double-send followed by one later copy into a slow run.
+    run = list(copies.values())[:cfg.slow_repeat_count]
+    if any(a.created_at - b.created_at < cfg.slow_repeat_min_interval for a, b in zip(run, run[1:])):
+        return ()
+    return tuple(row.message_id for row in run)
+
+
+async def slow_repeat_unchanged(session, action, member):
+    """A correction to any contributing message invalidates the whole queued run."""
+    proof = action.payload.get("slow_repeat")
+    if not proof:
+        return True
+    if proof["generation"] and (not member or member.generation != proof["generation"]):
+        return False
+    count = await session.scalar(select(func.count()).select_from(Fingerprint).where(
+        Fingerprint.group_id == action.group_id, Fingerprint.user_id == action.user_id,
+        Fingerprint.generation == proof["generation"], Fingerprint.message_id.in_(proof["ids"]),
+        Fingerprint.digest == proof["digest"],
+    ))
+    return count == len(proof["ids"])
 
 
 async def observe_activity(session, group, member, message, text, edited, assessment=None):
@@ -60,11 +98,10 @@ async def observe_activity(session, group, member, message, text, edited, assess
     existing.similarity_hash, existing.similarity_length = assessment.similarity if assessment else similarity_signature(text)
     await session.flush()
     await trim_member_fingerprints(session, group_id, user_id, generation)
-    window = max(
-        group.settings["repeat_window"],
-        group.settings.get("similar_window", 60),
-        group.settings.get("burst_window", 10),
-    )
+    cfg = GroupSettings.model_validate(group.settings)
+    timestamp = now()
+    slow = cfg.slow_repeat_enabled and bool(existing.digest) and bool(normalize(text))
+    window = max(cfg.repeat_window, cfg.similar_window, cfg.burst_window, cfg.slow_repeat_window if slow else 0)
     recent = (
         await session.scalars(
             select(Fingerprint)
@@ -72,34 +109,35 @@ async def observe_activity(session, group, member, message, text, edited, assess
                 Fingerprint.group_id == group_id,
                 Fingerprint.user_id == user_id,
                 Fingerprint.generation == generation,
-                Fingerprint.created_at >= now() - window,
+                Fingerprint.created_at >= int(timestamp) - window,
             )
-            .order_by(Fingerprint.created_at.desc())
-            .limit(500)
+            .order_by(Fingerprint.created_at.desc(), Fingerprint.message_id.desc())
+            .limit(FINGERPRINT_LIMIT)
         )
     ).all()
     repeats = sum(
         bool(existing.digest)
         and row.digest == existing.digest
-        and row.created_at >= now() - group.settings["repeat_window"]
+        and row.created_at >= timestamp - cfg.repeat_window
         for row in recent
     )
     similar = sum(
-        row.similarity_length >= group.settings.get("similar_min_length", 12)
-        and existing.similarity_length >= group.settings.get("similar_min_length", 12)
-        and row.created_at >= now() - group.settings.get("similar_window", 60)
+        row.created_at >= timestamp - cfg.similar_window
+        and row.similarity_length >= cfg.similar_min_length
+        and existing.similarity_length >= cfg.similar_min_length
         and is_similar(
             existing.similarity_hash,
             existing.similarity_length,
             row.similarity_hash,
             row.similarity_length,
-            group.settings.get("similar_threshold", 85),
+            cfg.similar_threshold,
         )
         for row in recent
     )
     burst = len(
-        {row.batch_key for row in recent if row.created_at >= now() - group.settings.get("burst_window", 10)}
+        {row.batch_key for row in recent if row.created_at >= timestamp - cfg.burst_window}
     )
     from purrai.newcomer_policy import under_observation
     newcomer = await under_observation(session, group, member, message)
-    return MessageActivity(newcomer, repeats, similar, burst)
+    ids = slow_repeat_ids(recent, existing, cfg) if slow and not (cfg.repeat_enabled and repeats >= cfg.repeat_count) else ()
+    return MessageActivity(newcomer, repeats, similar, burst, ids)

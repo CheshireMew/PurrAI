@@ -70,6 +70,11 @@ export interface GroupSettings {
   repeat_enabled: boolean
   repeat_window: number
   repeat_count: number
+  slow_repeat_enabled: boolean
+  slow_repeat_window: number
+  slow_repeat_count: number
+  slow_repeat_min_interval: number
+  slow_repeat_min_percent: number
   similar_enabled: boolean
   similar_window: number
   similar_count: number
