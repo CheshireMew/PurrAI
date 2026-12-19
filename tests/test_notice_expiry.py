@@ -93,7 +93,7 @@ async def test_spam_notice_uses_name_and_expires_at_30_seconds_even_if_group_pau
         group = await session.get(Group, -1001)
         group.settings = {**group.settings, "repeat_count": 3, "similar_enabled": False, "burst_enabled": False}
     for identifier in (1, 2, 3):
-        await svc.message(message(identifier, "签到", **{"from": {"id": 42, "first_name": "晏王爷", "username": "yanchenha"}}))
+        await svc.message(message(identifier, "今天又下雨了", **{"from": {"id": 42, "first_name": "晏王爷", "username": "yanchenha"}}))
     await drain(svc)
     sent = [kw for method, kw in tg.calls if method == "send_message"]
     assert sent[-1]["text"] == "用户晏王爷：重复刷屏，已临时禁言 30 分钟。"
