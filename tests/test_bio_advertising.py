@@ -273,8 +273,12 @@ async def test_single_review_receives_current_keyword_meanings_profile_and_body(
                                   headers={"Idempotency-Key": "recheck-hint-" + scope})
         assert saved.status_code == 200, saved.text
 
-    async def check(identifier):
-        incoming = message(identifier, "琥.珀\u200b星河与珊瑚远航都是今天讨论的词，记录1️⃣0️⃣0️⃣0️⃣点，版本o2 |2026")
+    # Replay the same body across policy revisions without triggering either repeat window.
+    instant = int(now())
+
+    async def check(identifier, age):
+        incoming = message(identifier, "琥.珀\u200b星河与珊瑚远航都是今天讨论的词，记录1️⃣0️⃣0️⃣0️⃣点，版本o2 |2026",
+                           date=instant - age)
         incoming["from"]["first_name"] = "昵称特有词"
         await env[3].message(incoming)
         before = len(model.calls)
@@ -287,19 +291,19 @@ async def test_single_review_receives_current_keyword_meanings_profile_and_body(
         assert next(row for row in await records(env[1], AdvertisementReview) if row.message_id == identifier).state == "clean"
         return [item for item in batch[0]["keyword_hints"] if item["matched_fields"] == ["message"]]
 
-    hints = await check(501)
+    hints = await check(501, 80)
     assert [(item["keyword"], item["meaning"]) for item in hints] == [(body["value"], body["meaning"])]
     body.update(value="珊瑚远航", meaning="管理员修改后的新含义")
     response = await client.put(path + "/" + rule["id"], json=body,
         headers={"Idempotency-Key": "recheck-hint-edit", "If-Match": str(rule["version"])})
     assert response.status_code == 200, response.text
     rule = response.json()
-    hints = await check(502)
+    hints = await check(502, 40)
     assert [(item["keyword"], item["meaning"]) for item in hints] == [(body["value"], body["meaning"])]
     response = await client.put(path + "/" + rule["id"], json={**body, "enabled": False},
         headers={"Idempotency-Key": "recheck-hint-disable", "If-Match": str(rule["version"])})
     assert response.status_code == 200, response.text
-    assert await check(503) == []
+    assert await check(503, 0) == []
     await drain(env[3])
     assert not any(method in ("delete_message", "restrict_chat_member", "ban_chat_member") for method, _ in env[2].calls)
 
