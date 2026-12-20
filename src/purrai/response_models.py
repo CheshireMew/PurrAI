@@ -203,6 +203,7 @@ class Preview(Contract):
     command_candidate: str = ""
     output_reasons: list[str] = Field(default_factory=list)
     advertised_targets: list[str] = Field(default_factory=list)
+    sharing_reasons: list[str] = Field(default_factory=list)
     reason_categories: list[str] = Field(default_factory=list)
 
 

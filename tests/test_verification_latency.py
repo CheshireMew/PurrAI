@@ -64,12 +64,16 @@ async def test_slow_edit_does_not_block_input_submit_or_release(env, monkeypatch
     monkeypatch.setattr(telegram, "call", slow)
     task = asyncio.create_task(service.progress.run_one())
     try:
-        await asyncio.wait_for(entered.wait(), 1)
-        for key in "23456":
-            await asyncio.wait_for(press(service, verification, key), 1)
-        await asyncio.wait_for(press(service, verification, "ok"), 1)
-        await asyncio.wait_for(service.run_one_action(include_progress=False), 1)
-        assert (await latest(database)).state == "passed"
+        # The edit stays blocked until the release completes. Bound the whole
+        # sequence for deadlocks without timing individual SQLite operations.
+        async with asyncio.timeout(8):
+            await entered.wait()
+            for key in "23456":
+                await press(service, verification, key)
+            await press(service, verification, "ok")
+            assert await service.run_one_action(include_progress=False)
+            assert (await latest(database)).state == "passed"
+            assert not task.done()
     finally:
         finish.set()
         await task

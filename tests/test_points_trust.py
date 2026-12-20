@@ -193,7 +193,7 @@ async def test_points_privilege_thresholds_need_no_minimum_active_days(env, clie
 @pytest.mark.parametrize("kind", ["signin", "packet_claim", "packet_refund", "adjustment", "import"])
 async def test_historical_points_including_signin_count_towards_peak_balance(env, client, kind):
     await configure(client)
-    await contribution(env, 1000, kind=kind)
+    await contribution(env, 100 if kind == "adjustment" else 1000, kind=kind)
     async with env[1].sessions() as session:
         assert (await member_trust(session, -1001, 42)).level == 2
 
