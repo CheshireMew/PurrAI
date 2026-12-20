@@ -112,8 +112,12 @@ async def test_revocation_during_paid_request_never_sends_late_reply(env):
     await due(chat)
     task = asyncio.create_task(chat.run_one())
     try:
-        await asyncio.wait_for(model.started.wait(), 1)
-        await Management(db, tg, service, settings).group_access(1, -1001, False)
+        # The request must still be in flight when revocation commits. Bound the
+        # sequence for deadlocks, not the time it takes SQLite to claim a turn.
+        async with asyncio.timeout(8):
+            await model.started.wait()
+            await Management(db, tg, service, settings).group_access(1, -1001, False)
+            assert not task.done()
     finally:
         model.release.set()
         await task
