@@ -140,18 +140,21 @@ async def list_activities(call, session, action, group):
 
 
 async def retire_buttons(session, row):
-    # Only edit messages with a confirmed Telegram receipt. Keep personal history accessible.
-    sent = select(Action.payload["delivery"]["result"]["message_id"].as_integer()).where(
+    # Telegram can promote a lone inline button into the pinned banner.
+    # Keep the history button only on unpinned activity details.
+    phase = Action.payload["phase"].as_string()
+    sent = select(Action.payload["delivery"]["result"]["message_id"].as_integer(), phase).where(
         Action.group_id == row.group_id, Action.kind == "lottery_notice",
         Action.payload["lottery_id"].as_string() == row.id,
-        Action.payload["phase"].as_string().in_(("announcement", "rules")),
+        phase.in_(("announcement", "rules")),
         Action.payload["delivery"]["state"].as_string() == "confirmed")
-    message_ids = set(await session.scalars(sent))
-    message_ids.add(row.message_id)
-    for message_id in message_ids:
+    messages = dict((await session.execute(sent)).all())
+    messages[row.message_id] = "announcement"
+    for message_id, source in messages.items():
         if message_id:
             await enqueue(session, "lottery_notice", f"lottery:{row.id}:retire:{message_id}", row.group_id,
-                payload={"phase": "retire", "lottery_id": row.id, "message_id": message_id})
+                payload={"phase": "retire", "lottery_id": row.id, "message_id": message_id,
+                         "keep_history": source == "rules"})
 
 
 async def process_notice(call, session, action, group):
@@ -170,23 +173,23 @@ async def process_notice(call, session, action, group):
         action.state = "cancelled"
         return
     if phase == "retire":
+        markup = keyboard(row) if action.payload.get("keep_history") else None
         await deliver_once(call, session, action, "edit_message_reply_markup", chat_id=group.id,
-            message_id=action.payload["message_id"], reply_markup=keyboard(row))
+            message_id=action.payload["message_id"], reply_markup=markup)
         return
     if phase == "pin":
         await deliver_once(call, session, action, "pin_chat_message", chat_id=group.id,
             message_id=action.payload["message_id"], disable_notification=True)
         return
+    markup = None
     if phase in ("participation", "winner"):
         entry = await session.get(LotteryEntry, action.payload["entry_id"])
         if not entry or entry.lottery_id != row.id or (row.config["mode"] == "raffle" and row.state != "open"):
             action.state = "cancelled"
             return
         text = participation_message(row, entry)
-        markup = None
     elif phase == "mine":
         text = await personal_history(session, row, action.user_id, action.payload["display_name"])
-        markup = None
     elif phase in ("announcement", "rules"):
         remaining = await remaining_prizes(session, row)
         if row.state != "open" or due(row) or (row.config["mode"] == "instant" and not any(remaining)):
@@ -195,7 +198,7 @@ async def process_notice(call, session, action, group):
         text, markup = public_rules(row, remaining), keyboard(row)
     elif phase == "result":
         await retire_buttons(session, row)
-        text, markup = await public_result(session, row, call=partial(call, session, action)), keyboard(row)
+        text = await public_result(session, row, call=partial(call, session, action))
     else:
         action.state = "cancelled"
         return

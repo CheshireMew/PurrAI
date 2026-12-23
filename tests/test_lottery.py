@@ -267,8 +267,10 @@ async def test_large_draw_all_winners_recorded_points_settled_once_and_result_fi
         assert await cycle(session) == 0
         assert await session.scalar(select(func.sum(PointsAccount.balance))) == 101 * 30
     await drain(service)
-    text = [data["text"] for method, data in tg.calls if method == "send_message"][-1]
-    assert "共 602 人中奖" in text and "月卡 · 501 份" in text and "查看自己的中奖结果" in text
+    result = [data for method, data in tg.calls if method == "send_message"][-1]
+    text = result["text"]
+    assert "共 602 人中奖" in text and "月卡 · 501 份" in text
+    assert "完整名单请向群管理员查询" in text and "下方按钮" not in text and result["reply_markup"] is None
     assert len(text.encode("utf-16-le")) <= 4096 * 2
 
 
@@ -441,8 +443,9 @@ async def test_timed_card_and_history_are_concise_group_messages(client, env):
     assert "https://example.com/?a=1&amp;b=2" in text and "活动 &lt;介绍&gt;" in text
     assert text.count("10") == 1 and "× 10 份" in text
     assert all(word not in text for word in ("当前", "人参与", "剩余", "名额", "退", "发放", "进行中", "每人限报一次"))
-    join_button, mine_button = (line[0] for line in card["reply_markup"]["inline_keyboard"])
-    assert "消耗 256 积分" in join_button["text"] and "群里" in mine_button["text"]
+    [join_button], [mine_button] = card["reply_markup"]["inline_keyboard"]
+    assert join_button["text"] == "🎟 立即报名 · 消耗 256 积分"
+    assert mine_button["text"] == "📋 在群里查我的抽奖记录"
     bot = LotteryBot(db, tg)
     query = {"from": {**USER, "first_name": "甲 <&>"}, "message": {"chat": {"id": -1001},
              "is_topic_message": True, "message_thread_id": 123}}
@@ -462,6 +465,9 @@ async def test_timed_card_and_history_are_concise_group_messages(client, env):
         await drain(service)
         result = [data for method, data in tg.calls if method == "send_message"][-1]
         assert "🏆" in result["text"] and "甲 &lt;&amp;&gt;" in result["text"] and "红包🧧" in result["text"]
+        assert "请联系群管理员领奖" in result["text"] and result["reply_markup"] is None
+        edit, = [data for method, data in tg.calls if method == "edit_message_reply_markup"]
+        assert edit["reply_markup"] is None
         await bot.callback({**query, "id": "after", "data": mine_button["callback_data"]})
         await drain(service)
         after = [data for method, data in tg.calls if method == "send_message"][-1]
@@ -491,6 +497,7 @@ async def test_instant_draw_sends_one_result_per_click_to_group(client, env, mon
             await drain(service)
         card, points, manual, lost = [data for method, data in tg.calls if method == "send_message"]
         assert "每人每天限 3 次" in card["text"] and "33.333333%" in card["text"]
+        assert card["reply_markup"]["inline_keyboard"][0][0]["text"] == "🎲 抽一次 · 消耗 50 积分"
         assert "30 积分已入账" in points["text"] and "中奖啦" in points["text"]
         assert "月卡 &amp; 礼包" in manual["text"] and "联系群管理员" in manual["text"]
         assert "没抽中" in lost["text"]
@@ -550,6 +557,7 @@ async def test_official_announcement_and_result_are_both_pinned_without_repostin
     async with db.transaction() as session:
         await lottery.notice(session, await session.get(Lottery, row["id"]), "rules", "view")
     await drain(service)
+    rules_id = tg.message_id
     assert len([data for method, data in tg.calls if method == "pin_chat_message"]) == 1
     await join(db, row)
     await operate(client, row, "draw")
@@ -558,6 +566,13 @@ async def test_official_announcement_and_result_are_both_pinned_without_repostin
     messages = [data for method, data in tg.calls if method == "send_message"]
     pins = [data for method, data in tg.calls if method == "pin_chat_message"]
     assert len(messages) == 3 and len(pins) == 2
+    assert messages[0]["reply_markup"] == messages[1]["reply_markup"]
+    [join_button], [mine_button] = messages[0]["reply_markup"]["inline_keyboard"]
+    assert join_button["text"] == "🎟 免费报名"
+    edits = {data["message_id"]: data["reply_markup"] for method, data in tg.calls
+             if method == "edit_message_reply_markup"}
+    assert edits == {detail["message_id"]: None, rules_id: {"inline_keyboard": [[mine_button]]}}
+    assert "已开奖" in messages[-1]["text"] and messages[-1]["reply_markup"] is None
     assert [p["message_id"] for p in pins] == [detail["message_id"], tg.message_id]
     assert all(p["disable_notification"] and p["chat_id"] == -1001 for p in pins)
     assert not any(method == "unpin_chat_message" for method, _ in tg.calls)
@@ -611,7 +626,9 @@ async def test_activity_pages_and_sold_out_buttons(client, env):
         await drain(service)
         edits = [data for method, data in tg.calls if method == "edit_message_reply_markup"]
         assert edits and edits[-1]["message_id"] == original
-        assert "lot:join" not in str(edits) and "lot:mine" in str(edits)
+        assert edits[-1]["reply_markup"] is None
+        result = [data for method, data in tg.calls if method == "send_message" and "已结束" in data["text"]]
+        assert len(result) == 1 and result[0]["reply_markup"] is None
         assert await bot.observe(message(982, "/lottery", **{"from": USER}))
         await drain(service)
         listing = [data for method, data in tg.calls if method == "send_message"][-1]

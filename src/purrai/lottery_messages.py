@@ -208,4 +208,4 @@ async def winner_lines(session, row, *, call=None):
     for prize, count in zip(row.config["prizes"], counts):
         if count:
             summary.append(f"🎁 {escape(prize_label(prize))} · {count} 份")
-    return [f"共 {sum(counts)} 人中奖", *summary, "\n点击下方按钮查看自己的中奖结果。"]
+    return [f"共 {sum(counts)} 人中奖", *summary, "\n完整名单请向群管理员查询。"]
