@@ -172,8 +172,9 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "f2c8d1433f20b3811871eca8e3fda34396d83bdfd4d9eb84c61345acfad2e319",
-      "line": 164,
+      "digest": "42a4ead5c98758ed4d424e9054c5e7261a31fb0ee36918f63e708f8e71b35560",
+      "line": 194,
+      "timing_review": "CHAT_FIELDS adds only the follow-up and silent decision interval labels in seconds. No message matching.",
       "examples": [
         "不回复名单（用户数字 ID，每行一个，- 清空）",
         "主动接话检查间隔（秒）",
@@ -187,8 +188,9 @@
       "path": "src/purrai/admin_labels.py",
       "scope": "<module>",
       "kind": "matching-data",
-      "digest": "dd4e48a0c9c6fdca5ef45c33dfa9b3f73cfcf22d3805cd40c5ec1a7e9407fa20",
-      "line": 176,
+      "digest": "db99564cc691c5199ccb6d4e2a9ba4e127eda1d0121fe248bf2bd397bb65f935",
+      "line": 212,
+      "timing_review": "CHAT_BUTTON_LABELS adds two Telegram configuration button captions for pacing. No message matching.",
       "examples": [
         "不回复名单",
         "主动接话检查间隔",

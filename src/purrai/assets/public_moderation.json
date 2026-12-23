@@ -42,7 +42,9 @@
     "chat_command_learning": true,
     "chat_command_threshold": 5,
     "chat_history": 40,
-    "chat_interval": 90,
+    "chat_interval": 30,
+    "chat_followup_interval": 8,
+    "chat_silent_interval": 10,
     "chat_stickers": true,
     "chat_sticker_packs": [
       "myadestes",

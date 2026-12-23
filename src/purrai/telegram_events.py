@@ -86,7 +86,7 @@ class TelegramEvents:
         finally:
             if message["chat"]["type"] != "private":
                 from purrai.advertisement_routing import finish_routing
-                await finish_routing(self.service.db, message)
+                await finish_routing(self.service.db, message, self.service.tg)
                 self.service.advertisement_review.wakeup.set()
 
     async def edited(self, event):

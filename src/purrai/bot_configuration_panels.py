@@ -49,7 +49,8 @@ class ConfigurationPanels:
             "按后台口令识别配置排除功能消息。\n"
             "不再固定等待，直接处理明确提问；模型生成及接口限流仍需处理时间。\n"
             "普通含图消息不主动接话；被 @、叫昵称或回复时仍回答，说明看不到图片并依据文字。\n"
-            f"主动接话最多每 {cfg.chat_interval} 秒检查一次；模型觉得不适合时会保持安静。\n"
+            f"普通群聊间隔 {cfg.chat_interval} 秒，续聊间隔 {cfg.chat_followup_interval} 秒。"
+            f"判断无需回复后，等 {cfg.chat_silent_interval} 秒再检查新消息。\n"
             f"聊天贴纸：{len(cfg.chat_sticker_packs)} 包，至少间隔 {cfg.chat_sticker_interval} 秒\n"
             f"防诈提醒：至少间隔 {cfg.chat_antifraud_interval // 3600} 小时，白天且群内有新讨论时才发\n"
             f"贴纸列表：已加载 {status.get('stickers', {}).get('ready', 0)}/{status.get('stickers', {}).get('total', 0)} 包\n"
@@ -302,13 +303,7 @@ class ConfigurationPanels:
             if key not in CHAT_FIELDS:
                 raise ManagementError(422, "聊天配置项不存在")
             value = text
-            if key in (
-                "chat_history",
-                "chat_interval",
-                "chat_sticker_interval",
-                "chat_antifraud_interval",
-                "chat_command_threshold",
-            ):
+            if GroupSettings.model_fields[key].annotation is int:
                 if not text.isdecimal():
                     raise ManagementError(422, "请发送有效的整数")
                 value = int(text)

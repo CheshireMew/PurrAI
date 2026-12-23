@@ -9,9 +9,10 @@ from sqlalchemy import and_, func, or_, select, tuple_, update
 from purrai import chat_commands
 from purrai.advertisement_store import latest_reviews
 from purrai.advertisement_routing import shared_review
+from purrai.chat_participation import followup_ids
 from purrai.chat_state import (
     has_sent_text, ignored_text, image_message_ids,
-    message_bursts, session_state, store_state,
+    message_bursts, proactive_timing, session_state, store_state,
 )
 from purrai.models import ChatMessage, ChatTurn, Group, Meta, now
 from purrai.schemas import GroupSettings
@@ -124,8 +125,8 @@ class ChatScheduler:
             target = await session.scalar(select(ChatMessage).where(
                 ChatMessage.group_id == review.group_id, ChatMessage.message_id == review.message_id,
             ))
-            return [review], review, target
-        # Keep different members' explicit questions as separate pending tasks.
+            return [review], review, target, None
+        timing = None
         first_direct = next((item for item in batch if item.direct), None)
         if first_direct:
             burst = self.burst_ids(recent, first_direct.message_id, cfg)
@@ -133,6 +134,20 @@ class ChatScheduler:
             batch = [item for item in batch if not item.direct or item.message_id in burst]
         else:
             leader = batch[-1]
+            attention, activity, ordinary_at, followup_at = await proactive_timing(session, leader.group_id, cfg)
+            ready_at = ordinary_at
+            # Prefer the earlier deadline only during a cooldown. Once both
+            # are due, keep the latest speaker as the conversation target.
+            if ordinary_at != followup_at and now() < max(ordinary_at, followup_at):
+                ids = {item.message_id for item in batch}
+                followups = await followup_ids(session, [row for row in recent if row.message_id in ids], cfg, self.tg)
+
+                def deadline(item):
+                    return followup_at if item.message_id in followups else ordinary_at
+
+                leader = min(reversed(batch), key=deadline)
+                ready_at = deadline(leader)
+            timing = attention, activity, ready_at
         target = await session.scalar(select(ChatMessage).where(
             ChatMessage.group_id == leader.group_id, ChatMessage.message_id == leader.message_id,
             ChatMessage.eligible.is_(True),
@@ -141,9 +156,9 @@ class ChatScheduler:
                 or not await self.contexts.allowed(session, leader.group_id, leader.message_id, target.sender_id)):
             self.skip(batch, "目标消息已过期、失效或被群规则排除")
             return None
-        return batch, leader, target
+        return batch, leader, target, timing
 
-    async def pace(self, session, batch, leader, cfg):
+    async def pace(self, session, batch, leader, cfg, timing):
         if leader.review_only:
             return True  # The shared model budget still limits paid requests.
         if has_sent_text(leader) or leader.attempts or leader.error:
@@ -152,14 +167,12 @@ class ChatScheduler:
             self.skip(batch, "主动参与关闭，消息未叫到机器人")
             return False
         if not leader.direct:
-            attention = await session.get(Meta, f"chat_attention:{leader.group_id}")
-            activity = json.loads(attention.value) if attention else {}
-            ready_at = max(activity.get("last_attempt", 0), activity.get("last_reply", 0)) + cfg.chat_interval
+            attention, activity, ready_at = timing
             if now() < ready_at:
                 for item in batch:
                     item.available_at = ready_at
                 return False
-            activity["last_attempt"] = now()
+            activity.update(last_attempt=now(), attempt_turn_id=leader.id)
             encoded = json.dumps(activity)
             if attention:
                 attention.value = encoded
@@ -177,12 +190,12 @@ class ChatScheduler:
         chosen = await self.choose_target(session, batch, recent, cfg)
         if not chosen:
             return None
-        batch, leader, target = chosen
+        batch, leader, target, timing = chosen
         if now() < state.get("blocked_until", 0):
             for item in batch:
                 item.available_at = state["blocked_until"]
             return None
-        if not await self.pace(session, batch, leader, cfg):
+        if not await self.pace(session, batch, leader, cfg, timing):
             return None
         for item in batch:
             item.state = "generating" if item.id == leader.id else "merged"

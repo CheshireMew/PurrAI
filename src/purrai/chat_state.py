@@ -164,6 +164,18 @@ def addressed(message, telegram, name):
     )
 
 
+async def proactive_timing(session, group_id, cfg):
+    """Read ordinary and follow-up deadlines without reserving a chat request."""
+    attention = await session.get(Meta, f"chat_attention:{group_id}")
+    activity = json.loads(attention.value) if attention else {}
+    last = max(activity.get("last_attempt", 0), activity.get("last_reply", 0))
+    silent = activity.get("last_silent", 0)
+    if silent and silent >= last:
+        ready_at = silent + cfg.chat_silent_interval
+        return attention, activity, ready_at, ready_at
+    return attention, activity, last + cfg.chat_interval, last + cfg.chat_followup_interval
+
+
 async def session_state(session, group_id, topic_id):
     key = f"chat_session:{group_id}:{topic_id}"
     row = await session.get(Meta, key)

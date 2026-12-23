@@ -7,11 +7,11 @@ from sqlalchemy import select
 
 from conftest import drain
 from purrai.chat_model import ChatModelError, ChatReply
-from purrai.models import AdvertisementReview, ChatTurn, Group, Violation
+from purrai.models import AdvertisementReview, ChatTurn, Group, Meta, Violation, now
 from purrai.runtime import Runtime
 from test_advertisement_review import records, reviewer
 from test_bio_advertising import profiles
-from test_chat import FakeModel
+from test_chat import FakeModel, age_reply, due
 from test_external_channel_ads import group_quote
 from test_points_bot import configure, flush, user_message
 from test_points_trust import contribution
@@ -187,6 +187,99 @@ async def test_combined_delivery_retry_reuses_the_original_model_response(env):
         await runtime.stop()
 
 
+@pytest.mark.parametrize("advertisement", [True, False])
+async def test_proactive_cooldown_does_not_delay_review_or_accelerate_chat(env, advertisement):
+    runtime, worker, model, audit = await combined(env)
+    audit.decide = lambda _: advertisement
+    profiles(env[2], {42: "青岚工作室的简介"})
+    async with env[1].transaction() as session:
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "chat_proactive": True, "chat_interval": 90}
+        session.add(Meta(key="chat_attention:-1001", value=json.dumps({"last_reply": now() - 66})))
+    try:
+        incoming = user_message(170, "在这里留下一条记录")
+        incoming["from"]["first_name"] = "青岚工作室"
+        await runtime.events.message(Message.model_validate(incoming))
+        turn, = await records(env[1], ChatTurn)
+        assert not turn.direct and turn.state == "pending"
+        # No chat worker or clock advance should be needed to claim the verdict.
+        assert await worker.run_one()
+        review, = await records(env[1], AdvertisementReview)
+        assert review.state == ("advertisement" if advertisement else "clean")
+        target, = audit.calls[0]
+        assert (target["name"], target["bio"], target["text"]) == ("青岚工作室", "青岚工作室的简介", incoming["text"])
+        assert not await runtime.chat.run_one() and not model.calls
+        if advertisement:
+            await drain(env[3])
+            assert [data["message_id"] for method, data in env[2].calls if method == "delete_message"] == [170]
+            assert not any(method == "send_message" for method, _ in env[2].calls)
+        else:
+            async with env[1].transaction() as session:
+                attention = await session.get(Meta, "chat_attention:-1001")
+                attention.value = json.dumps({"last_reply": now() - 100})
+            await due(runtime.chat)
+            assert await runtime.chat.run_one()
+            assert len(model.calls) == 1 and "keyword_hints" not in model.calls[0][1]
+            assert model.calls[0][1]["messages"][-1]["advertisement_reviewed"]
+        assert not await worker.run_one() and len(audit.calls) == 1
+    finally:
+        await runtime.stop()
+
+
+async def test_followup_ready_before_ordinary_chat_can_share_its_ad_verdict(env):
+    runtime, worker, model, audit = await combined(env)
+    async with env[1].transaction() as session:
+        group = await session.get(Group, -1001)
+        group.settings = {**group.settings, "chat_proactive": True, "chat_followup_interval": 5}
+    try:
+        await runtime.events.message(Message.model_validate(user_message(180, "柴郡喵，周末有哪些活动")))
+        assert await runtime.chat.run_one()
+        await age_reply(runtime.chat, seconds=6)
+        await runtime.events.message(Message.model_validate(user_message(181, "还能推荐几个地方吗")))
+        assert not await worker.run_one() and not audit.calls
+        assert await runtime.chat.run_one()
+        assert [call[1]["reply_to"] for call in model.calls] == [180, 181]
+    finally:
+        await runtime.stop()
+
+
+async def test_chat_deferred_after_routing_releases_review_before_retry(env):
+    runtime, worker, model, audit = await combined(env)
+    try:
+        await runtime.events.message(Message.model_validate(user_message(171, "柴郡喵，今天准备吃点什么")))
+        review, = await records(env[1], AdvertisementReview)
+        assert review.message.get("_chat_turn_id")
+        async with env[1].transaction() as session:
+            session.add(Meta(key="chat_session:-1001:0", value=json.dumps({"blocked_until": now() + 60})))
+        assert not await runtime.chat.run_one()
+        assert await worker.run_one()
+        assert len(audit.calls) == 1 and not model.calls
+        review, = await records(env[1], AdvertisementReview)
+        assert review.state == "clean" and "_chat_turn_id" not in review.message
+    finally:
+        await runtime.stop()
+
+
+async def test_profile_refresh_cannot_restore_pending_chat_routing(env, monkeypatch):
+    from purrai import advertisement_intake
+    from purrai.advertisement_routing import finish_routing
+
+    worker, audit = await reviewer(env, lambda _: False)
+    incoming = user_message(172, "今天聊点新内容")
+    await env[3].message(incoming, chat_routing=True)
+    review, = await records(env[1], AdvertisementReview)
+    original = advertisement_intake.attach
+
+    async def finish_during_lookup(*args, **kwargs):
+        await finish_routing(env[1], incoming, env[2])
+        await original(*args, **kwargs)
+
+    monkeypatch.setattr(advertisement_intake, "attach", finish_during_lookup)
+    await worker.local(review.id)
+    assert await worker.run_one()
+    assert len(audit.calls) == 1
+
+
 async def test_chat_failure_returns_unfinished_verdict_to_independent_queue(env):
     runtime, worker, model, audit = await combined(env)
     model.result = ChatModelError("模拟模型错误", retryable=False)
@@ -240,6 +333,7 @@ async def test_edit_during_combined_request_does_not_punish_or_reply_to_old_cont
         await runtime.events.message(Message.model_validate(incoming))
         task = asyncio.create_task(runtime.chat.run_one())
         await asyncio.wait_for(model.started.wait(), 5)
+        assert not await worker.run_one() and not audit.calls
         await env[3].message({**incoming, "text": "现在已经改成普通内容", "edit_date": incoming["date"] + 1}, edited=True, update_id=2)
         model.release.set()
         await task

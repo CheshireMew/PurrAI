@@ -1,12 +1,15 @@
 """Fast, unmentioned replies must reach the conversation model after pacing."""
 
+import asyncio
+import json
+
 import pytest
 from sqlalchemy import select
 
 from conftest import message
 from purrai.chat import GroupChat
 from purrai.chat_model import ChatReply
-from purrai.models import ChatTurn, now
+from purrai.models import ChatTurn, Meta, now
 from test_chat import age_reply, configured, due
 
 
@@ -115,7 +118,7 @@ async def test_proactive_disabled_never_creates_a_time_based_exception(env, seco
     assert not await chat.run_one() and len(model.calls) == 1
 
 
-async def test_model_silence_still_counts_towards_the_group_request_interval(env):
+async def test_model_silence_rechecks_after_ten_seconds(env):
     chat, model = await offer_joke(env)
     await age_reply(chat)
     model.result = ChatReply(should_reply=False)
@@ -126,7 +129,71 @@ async def test_model_silence_still_counts_towards_the_group_request_interval(env
     await due(chat)
     assert len(model.calls) == 2
     assert not await chat.run_one()
+    async with chat.db.sessions() as session:
+        activity = json.loads((await session.get(Meta, "chat_attention:-1001")).value)
+        waiting = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 3))
+        assert waiting.available_at == pytest.approx(activity["last_silent"] + 10, abs=0.001)
     await age_reply(chat)
     await due(chat)
     model.result = "那接着讲。"
     assert await chat.run_one() and len(model.calls) == 3
+
+
+@pytest.mark.parametrize("options,interval", [
+    ({}, 8),
+    ({"user_id": 43}, 30),
+    ({"message_thread_id": 77, "is_topic_message": True}, 30),
+    ({"reply_to_message": {"message_id": 55, "from": {"id": 43}, "text": "朋友发来的问题"}}, 30),
+])
+async def test_only_same_member_in_same_conversation_uses_short_interval(env, options, interval):
+    chat, _ = await offer_joke(env)
+    await chat.observe(message(2, "然后还发生了什么事情", **options))
+    assert not await chat.run_one()
+    async with chat.db.sessions() as session:
+        activity = json.loads((await session.get(Meta, "chat_attention:-1001")).value)
+        waiting = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 2))
+        assert waiting.available_at == pytest.approx(activity["last_reply"] + interval, abs=0.001)
+
+
+@pytest.mark.parametrize("text,extra", [
+    ("柴郡喵，还有别的故事吗", {}),
+    ("@purrai_bot 推荐个别的故事吧", {}),
+    ("有没有别的故事", {"reply_to_message": {"message_id": 800, "from": {"id": 999, "is_bot": True}}}),
+])
+async def test_direct_questions_bypass_proactive_pacing(env, text, extra):
+    chat, model = await offer_joke(env)
+    await chat.observe(message(2, text, **extra))
+    assert await chat.run_one()
+    assert model.calls[-1][1]["directly_addressed"] and model.calls[-1][1]["reply_to"] == 2
+
+
+async def test_later_ambient_message_does_not_displace_a_followup(env):
+    chat, model = await offer_joke(env)
+    await chat.observe(message(2, "接着讲前面那个故事吧"))
+    await chat.observe(message(3, "今天新买了一台电脑", user_id=43))
+    await age_reply(chat, seconds=9)
+    assert await chat.run_one()
+    assert model.calls[-1][1]["reply_to"] == 2
+
+
+async def test_silence_advances_another_topic_already_waiting_for_proactive_check(env):
+    chat, model = await configured(env, chat_silent_interval=6)
+    model.result = ChatReply(should_reply=False)
+    model.release = asyncio.Event()
+    await chat.observe(message(1, "这个周末大家有什么打算"))
+    task = asyncio.create_task(chat.run_one())
+    try:
+        await asyncio.wait_for(model.started.wait(), 5)
+        await chat.observe(message(2, "另一个话题讨论周末安排", message_thread_id=77, is_topic_message=True))
+        assert not await chat.run_one()
+        async with chat.db.sessions() as session:
+            waiting = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 2))
+            old_time = waiting.available_at
+    finally:
+        model.release.set()
+        await task
+    async with chat.db.sessions() as session:
+        activity = json.loads((await session.get(Meta, "chat_attention:-1001")).value)
+        waiting = await session.scalar(select(ChatTurn).where(ChatTurn.message_id == 2))
+        assert waiting.available_at < old_time
+        assert waiting.available_at == pytest.approx(activity["last_silent"] + 6, abs=0.001)

@@ -30,7 +30,8 @@ async def test_legacy_expired_chat_refresh_resumes_after_restart_and_shows_two_c
     assert "群聊天设置" in panel["text"]
     assert panel["message_id"] == query["message"]["message_id"]
     rows = panel["reply_markup"]["inline_keyboard"]
-    assert [len(row) for row in rows] == [2] * 10 + [1]
+    assert [len(row) for row in rows] == [2] * 11 + [1]
+    assert {"续聊检查间隔", "无需回复后再检查"} <= {item["text"] for row in rows for item in row}
     assert any("AI广告识别与累计处罚" in item["text"] for row in rows for item in row)
     assert any("自动识别口令" in item["text"] for row in rows for item in row)
     assert any("口令识别次数" in item["text"] for row in rows for item in row)
@@ -41,6 +42,22 @@ async def test_legacy_expired_chat_refresh_resumes_after_restart_and_shows_two_c
     assert (await runtime.admin.recall("bot_button:" + refreshed["data"][2:]))["expires"] is None
     await click(runtime, tg, "聊天贴纸包")
     assert CHAT_FIELDS["chat_sticker_packs"] in texts(tg)[-1]
+
+
+async def test_chat_panel_saves_pacing_independently(env):
+    _, db, tg, service = env
+    runtime = Runtime(db, tg, service)
+    try:
+        await open_group(runtime, tg)
+        await click(runtime, tg, "群聊天设置")
+        for label, value in (("主动接话检查间隔", 35), ("续聊检查间隔", 6), ("无需回复后再检查", 12)):
+            await click(runtime, tg, label)
+            await deliver(runtime, {"message": private(str(value))})
+        async with db.sessions() as session:
+            saved = (await session.get(Group, -1001)).settings
+            assert (saved["chat_interval"], saved["chat_followup_interval"], saved["chat_silent_interval"]) == (35, 6, 12)
+    finally:
+        await runtime.stop()
 
 
 @pytest.mark.parametrize("legacy", [False, True])

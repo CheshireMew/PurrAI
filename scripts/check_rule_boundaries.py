@@ -10,7 +10,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "docs/rule_boundaries_baseline.json"
-BASELINE_SHA256 = "30635cc211affc9bce4d6cf6e175d35f03ef416297797427b53e02ec10663a18"
+BASELINE_SHA256 = "c860e8a159f826c9b813cfc201a6a9a7b6660359c518080b446a88e38076ed60"
 ADAPTERS = (
     "src/purrai/solicitation_rules.py",
     "src/purrai/advertising_patterns.py",

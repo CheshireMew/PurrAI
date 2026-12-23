@@ -86,6 +86,17 @@ def has_dialogue(history, sender_id, message_id, received_at, cfg):
         and received_at - cfg.chat_dialogue_seconds <= answered <= received_at for user, source, answered in history))
 
 
+async def followup_ids(session, messages, cfg, telegram):
+    """Use replies already delivered in this topic when the message arrived."""
+    candidates = [row for row in messages if not row.is_bot and not row.reply_to_id]
+    if not cfg.chat_dialogue_seconds or not candidates:
+        return set()
+    first = candidates[0]
+    history = await dialogue_history(session, first.group_id, first.topic_id, telegram)
+    return {row.message_id for row in candidates
+            if has_dialogue(history, row.sender_id, row.message_id, row.received_at, cfg)}
+
+
 async def assess(session, group_id, topic_id, message_id, sender_id, text, cfg, telegram, *, reply_to=0, reference_text="", remember=False, explicit_mention=False):
     if (not explicit_mention and low_information(text, cfg, telegram) and not (reference_text and not low_information(reference_text, cfg, telegram))
             and reply_to not in await reply_ids(session, group_id, topic_id, cfg)

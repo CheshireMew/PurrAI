@@ -39,6 +39,7 @@ const policyNumbers = ['notice_seconds', 'ai_ad_window_hours', 'ai_ad_limit', 's
   'media_newcomer_days', 'chat_advertiser_cooldown_seconds', 'chat_evidence_hours', 'chat_command_min_users',
   'chat_min_opening_chars', 'chat_repeat_hours'] as const
 const chatTimingNumbers = ['chat_message_max_age_seconds', 'chat_context_hours', 'chat_dialogue_seconds', 'chat_burst_seconds'] as const
+const chatIntervals = ['chat_interval', 'chat_followup_interval', 'chat_silent_interval'] as const
 const copySettings = (value: GroupSettings): GroupSettings => JSON.parse(JSON.stringify(value))
 const form = reactive<GroupSettings>(copySettings(catalog.value!.settings.defaults))
 const identityNamesText = computed({ get: () => form.identity_names.join('\n'),
@@ -357,8 +358,8 @@ async function save() {
 <el-form-item label="最近上下文条数">
 <el-input-number v-model="form.chat_history" :min="bounds('chat_history').minimum" :max="bounds('chat_history').maximum"/>
 </el-form-item>
-<el-form-item label="主动接话检查间隔（秒）">
-<el-input-number v-model="form.chat_interval" :min="bounds('chat_interval').minimum" :max="bounds('chat_interval').maximum"/>
+<el-form-item v-for="key in chatIntervals" :key="key" :label="catalog!.settings.labels?.[key] || key">
+<el-input-number v-model="form[key]" :min="bounds(key).minimum" :max="bounds(key).maximum" :aria-label="catalog!.settings.labels?.[key] || key"/>
 </el-form-item>
 </div>
 <div class="settings-toggles">

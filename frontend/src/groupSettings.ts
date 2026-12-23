@@ -43,6 +43,8 @@ export interface GroupSettings {
   chat_command_exceptions: string[]
   chat_history: number
   chat_interval: number
+  chat_followup_interval: number
+  chat_silent_interval: number
   chat_stickers: boolean
   chat_sticker_packs: string[]
   chat_sticker_interval: number

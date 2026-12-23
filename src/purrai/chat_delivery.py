@@ -93,6 +93,8 @@ class ChatDelivery:
                         criteria=generated.review_criteria, matched_rules=matched,
                         sender_bio=text_for(target.get("bio", ""), target.get("personal_chat")))
                 current.state = "silent"
+                if not result.should_reply and not result.is_advertisement:
+                    await self.receipts.record_silence(session, current, GroupSettings.model_validate(group.settings))
                 current.error = "模型判断为广告，保持静默" if result.is_advertisement else (
                     "模型判断无需回复" if not result.should_reply else "模型未生成可发送内容")
                 logger.info("聊天未发送 turn=%s group=%s reason=%s", turn.id, turn.group_id, current.error)

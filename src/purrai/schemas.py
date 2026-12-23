@@ -79,7 +79,9 @@ class GroupSettings(BaseModel):
     chat_command_threshold: int = Field(default=5, ge=3, le=50)
     chat_command_exceptions: list[str] = Field(default_factory=list, max_length=100)
     chat_history: int = Field(default=40, ge=10, le=80)
-    chat_interval: int = Field(default=90, ge=15, le=3600)
+    chat_interval: int = Field(default=30, ge=15, le=3600)
+    chat_followup_interval: int = Field(default=8, ge=1, le=3600, title="续聊检查间隔（秒）")
+    chat_silent_interval: int = Field(default=10, ge=1, le=3600, title="无需回复后再检查（秒）")
     chat_stickers: bool = True
     chat_sticker_packs: list[str] = Field(default_factory=lambda: list(DEFAULT_CHAT_PACKS), max_length=50)
     chat_sticker_interval: int = Field(default=60, ge=15, le=86400)

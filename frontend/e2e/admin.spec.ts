@@ -76,14 +76,15 @@ for (const width of [1440, 390]) {
     await slowCount.fill('4'); await slowCount.press('Tab')
     expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy()
     await dialog.getByRole('tab', { name: '群聊天', exact: true }).click()
-    for (const [key, value] of Object.entries({ chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })) {
+    const intervals = { chat_interval: 45, chat_followup_interval: 6, chat_silent_interval: 12 }
+    for (const [key, value] of Object.entries({ ...intervals, chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })) {
       const field = dialog.getByLabel((catalog.settings.labels as Record<string, string>)[key], { exact: true })
       await field.fill(String(value)); await field.press('Tab')
     }
     const request = page.waitForRequest(r => r.method() === 'PATCH' && r.url().endsWith('/settings'))
     await dialog.getByRole('button', { name: '保存', exact: true }).click()
     const changes = (await request).postDataJSON().settings
-    expect(changes).toMatchObject({ slow_repeat_count: 4, ai_ad_mute_notice: true, notice_seconds: 45, ai_ad_penalty: 'delete', external_channel_penalty: 'permanent_mute', chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })
+    expect(changes).toMatchObject({ ...intervals, slow_repeat_count: 4, ai_ad_mute_notice: true, notice_seconds: 45, ai_ad_penalty: 'delete', external_channel_penalty: 'permanent_mute', chat_message_max_age_seconds: 300, chat_context_hours: 12, chat_dialogue_seconds: 60, chat_burst_seconds: 20 })
     expect(changes).not.toHaveProperty('repeat_count')
     await expect(dialog).not.toBeVisible()
   })

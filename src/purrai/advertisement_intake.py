@@ -202,6 +202,14 @@ class AdvertisementIntake:
             current_row = await session.get(AdvertisementReview, identifier)
             if not current_row or current_row.state != "pending":
                 return False
+            # Routing may have completed during the profile lookup. Only the
+            # refreshed profile belongs to this operation.
+            profile = message.get("_sender_profile")
+            message = dict(current_row.message)
+            if profile is None:
+                message.pop("_sender_profile", None)
+            else:
+                message["_sender_profile"] = profile
             current_row.message = message
         row.message = message
         match = await asyncio.to_thread(
